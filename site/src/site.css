@@ -83,8 +83,26 @@ h1 { font-size: clamp(1.85rem, 7.2vw, 4.6rem); line-height: 1.12; letter-spacing
 .is-phone .on-phone { display: block; }
 .copy { font: inherit; font-size: .9375rem; font-weight: 600; cursor: pointer; background: transparent; color: var(--ink); border: 1px solid var(--line); border-radius: 999px; padding: .55rem 1.15rem; }
 
-/* 翻页演示 */
+/* 首屏演示区：38 秒宣传片 + 可切换交互翻页 */
 .stage { padding-bottom: clamp(3rem, 7vw, 5.5rem); }
+.stage-tabs { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: .9rem; }
+.stage-tab {
+  font: 600 .875rem/1 var(--body); cursor: pointer;
+  display: inline-flex; align-items: center; gap: .45rem;
+  padding: .52rem .95rem; border-radius: 999px;
+  background: transparent; color: var(--ink-2); border: 1px solid var(--line);
+  transition: background-color .15s, color .15s, border-color .15s;
+}
+.stage-tab:hover { background: var(--bg-2); color: var(--ink); }
+.stage-tab.on { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.stage-panel[hidden] { display: none; }
+.reel-frame {
+  position: relative; aspect-ratio: 16 / 9; border-radius: clamp(8px, 1.1vw, 14px); overflow: hidden;
+  background: #0E1013;
+  box-shadow: 0 0 0 1px var(--rule), 0 30px 60px -32px oklch(30% 0.03 70 / .45);
+}
+.reel-video { display: block; width: 100%; height: 100%; object-fit: cover; background: #0E1013; }
+.reel-meta { margin: .95rem 0 0; font-size: .9rem; color: var(--ink-3); }
 .frame {
   position: relative; aspect-ratio: 1440 / 900; border-radius: clamp(8px, 1.1vw, 14px); overflow: hidden;
   box-shadow: 0 0 0 1px var(--rule), 0 30px 60px -32px oklch(30% 0.03 70 / .45);

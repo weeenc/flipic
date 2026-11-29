@@ -13,6 +13,38 @@
     }
   });
 
+  // 首页演示区标签切换：38 秒宣传片 / 交互式方向键试翻
+  const stageTabs = document.querySelectorAll('.stage-tab');
+  const stagePanels = document.querySelectorAll('.stage-panel');
+  const reelVideo = document.querySelector('.reel-video');
+  let activeStage = stageTabs.length ? 'reel' : 'deck';
+  const setStage = name => {
+    activeStage = name;
+    stageTabs.forEach(b => {
+      const on = b.dataset.stage === name;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+    stagePanels.forEach(p => { p.hidden = p.dataset.panel !== name; });
+    if (reelVideo) {
+      if (name === 'reel') { reelVideo.play().catch(() => {}); }
+      else { reelVideo.pause(); }
+    }
+  };
+  stageTabs.forEach(b => b.addEventListener('click', () => {
+    setStage(b.dataset.stage);
+    if (typeof window.gtag === 'function') window.gtag('event', 'stage_tab_switch', { tab: b.dataset.stage });
+  }));
+  if (reelVideo) {
+    let trackedUnmute = false;
+    reelVideo.addEventListener('volumechange', () => {
+      if (!trackedUnmute && !reelVideo.muted && typeof window.gtag === 'function') {
+        trackedUnmute = true;
+        window.gtag('event', 'promo_video_unmute');
+      }
+    });
+  }
+
   const frame = document.getElementById('frame');
   if (!frame) return;
   const total = Number(frame.dataset.total), base = frame.dataset.base, altText = frame.dataset.alt;
@@ -45,7 +77,8 @@
     setTimeout(() => b.classList.remove('hit'), 140);
   };
   document.addEventListener('keydown', e => {
-    if (e.metaKey || e.ctrlKey || e.altKey || e.target.closest('input, textarea')) return;
+    if (stageTabs.length && activeStage !== 'deck') return;
+    if (e.metaKey || e.ctrlKey || e.altKey || e.target.closest('input, textarea, video')) return;
     if (e.key === 'ArrowRight') { e.preventDefault(); flash(1); go(1); }
     if (e.key === 'ArrowLeft') { e.preventDefault(); flash(-1); go(-1); }
   });

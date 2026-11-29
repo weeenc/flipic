@@ -22,6 +22,9 @@ import hashlib
 # 截图也一样：放进按内容命名的子文件夹，换了图地址就变
 SHOTS_V = hashlib.sha1(b"".join(f.read_bytes() for f in sorted((REPO / "docs/shots").iterdir()) if f.is_file() and (SHOW_WATERMARK or not f.name.startswith("wm-")))).hexdigest()[:8]
 SHOTS = f"/shots/{SHOTS_V}/"
+MEDIA_FILES = sorted(f for f in (REPO / "docs/media").iterdir() if f.is_file() and f.name.startswith("flipic-lens-promo-")) if (REPO / "docs/media").exists() else []
+MEDIA_V = hashlib.sha1(b"".join(f.read_bytes() for f in MEDIA_FILES)).hexdigest()[:8] if MEDIA_FILES else "00000000"
+MEDIA = f"/media/{MEDIA_V}/"
 ASSET_V = hashlib.sha1((ROOT / "src/site.css").read_bytes() + (ROOT / "src/site.js").read_bytes()).hexdigest()[:10]
 GITHUB = "https://github.com/xmasdong/flipic"
 # IndexNow：发布后把网址推给 Bing / Yandex 等，密钥本来就是公开放在网站上的
@@ -350,11 +353,11 @@ HOME = {
              "<p>⌘S 导出、批量转换格式和导出预设（Pro）里都能选，也可以从「文件 › 加水印导出…」直接进。原照片不会被改，视频和动图会跳过。水印能让别人不方便直接拿去用，但拦不住有心人，重要的东西别只靠它。</p>"),
         "more_title": "其他功能",
         "more": [
-            ("看图与工作台快捷排序（⇅）+ 缩略图滚轮翻片", "看图页右上角（及右键菜单）和工作台 5 种视图顶栏都有 ⇅ 排序按钮，随时切换跟随访达、文件名、拍摄时间、添加时间、大小或标星。鼠标移到底部胶片缩略图栏时，上下滚轮直接切上一张/下一张（鼠标侧键也支持翻页），宫格里按住 ⌥ + 滚轮也能直接翻图。"),
+            ("看图与工作台快捷排序（⇅）+ 底部缩略图栏自由横滑", "看图页右上角（及右键菜单）和工作台 5 种视图顶栏都有 ⇅ 排序按钮，随时切换跟随访达、文件名、拍摄时间、添加时间、大小或标星。底部胶片缩略图栏支持滚轮和触控板自由横滑浏览整组照片（点选再切大图），鼠标侧键 3/4 直接切上一张 / 下一张；工作台宫格按住 ⌥ + 滚轮也可翻图。"),
             ("检测并一键修复错误的图片后缀（免费）", "豆包、即梦或网页保存的 PNG / WebP 常被写成 .jpg，导致 Mac 访达不显示缩略图、Photoshop 报错。Flipic Lens 打开即在顶部与照片信息栏提示真实格式，支持单张无损修正，也可通过「工具 › 修复错误的图片后缀…」一键扫描整文件夹，无损改后缀或转为标准 JPEG（透明底自动铺白），同步改名 .xmp / .MOV。"),
             ("ExFAT 与外接机械硬盘深度冷读取加速", "针对外接机械硬盘、ExFAT 存储卡与网络盘：POSIX 顺序大块读盘、按卷优先级单通道顺序调度、RAW 前 4 MB 内嵌预览优先、跳过无效扩展属性寻道，并把预览与缩略图缓存到 Mac 内置 SSD（上限 500 MB，最久未访问自动清理，可在「设置 › 看图」开关或清空）。"),
             ("拍摄地点地图，国内照片不偏移", "按 I 打开照片信息，带位置的照片能看到拍在哪。国内拍的照片会先把 GPS 坐标换算成国内地图用的坐标，不会偏几百米；香港、澳门、台湾和国外的照片不用换算。地图点了才加载。"),
-            ("一次看四张（工作台支持 2–9 张）", "单图看图按 ⇧C 可以四张一起并排看，放大、拖动一起动；Pro 工作台里框选 2–9 张即可多图同屏对比，支持 5 图上 3 下 2 铺满、同步缩放与右侧照片信息栏联动。"),
+            ("一次看四张（工作台支持 2–9 张）与全场景批量导出", "单图看图按 ⇧C 可以四张一起并排看，放大、拖动一起动；Pro 工作台里框选 2–9 张即可多图同屏对比，支持 5 图上 3 下 2 铺满、同步缩放与右侧照片信息栏联动。看图与工作台均支持 ⌘A 全选及批量导出为（⌘S）、调整尺寸、加水印与导出预设。"),
             ("用后期软件打开", "按 ⌘E 用 Photoshop、Lightroom 或 Capture One 打开当前照片，有同名 RAW 时打开 RAW。"),
             ("RAW 和 JPG 当一张看（Pro）", "RAW 加 JPG 一起拍的话，同名的两个文件只显示一张，按 V 换着看。打星、标记、删除都只算一张。"),
             ("按客户文件名清单挑图（Pro）", "客户从微信或邮件发来一堆选片编号（如 IMG_0123、0456），在「照片 › 按文件名清单挑图…」里整段粘贴，自动匹配文件夹里的原图（支持 .JPG 跨扩展名匹配同名 .ARW/RAW），一键筛选、标记或导出。"),
@@ -364,10 +367,10 @@ HOME = {
             ("窗口置顶和分享", "点右上角的图钉，窗口就一直浮在最上面，修图时拿来对照参考图挺方便。分享按钮能用隔空投送、信息、邮件发出去。"),
             ("幻灯片", "每张停 1 到 10 秒，切换的渐变时长也能调。单击暂停，暂停时可以手动翻页和打星。"),
             ("HEIC 批量转 JPG", "整个文件夹一次转成 JPEG、PNG 或 HEIC，可以选保存到哪里，不会覆盖同名文件，原图不动，转到一半可以取消。"),
-            ("旋转、裁剪和拉直", "转 90° 只改方向标记，JPEG、HEIC 和相机 RAW 都不重新编码，画质没有损失。按 ⇧R 打开「裁剪与拉直」，拖裁剪框或者选个比例，裁完可以覆盖原图，也可以另存一份。RAW 不会被改，裁剪结果另存成 JPEG。"),
+            ("JPG + RAW 同步无损旋转、裁剪和拉直", "转 90° 只改方向标记，JPEG、HEIC 和 Canon CR3 等 20 种相机 RAW 均不重新编码、零画质损失；同文件夹存在同名 JPG/HEIC 与 RAW 时，旋转覆盖保存自动同步旋转两者（无论是否开启合并显示）。按 ⇧R 裁剪与拉直，RAW 裁剪另存为 JPEG 不改原图。"),
             ("照片里写的说明", "按 I 打开照片信息，文件里写的标题和说明（IPTC）显示在最上面，下面是作者、署名、版权、地名和关键词，文字可以选中复制。按 ⇧I 在「常用」和「全部」之间切换。这些信息只能看，Flipic Lens 不改。"),
             ("说明翻译", "说明的语言和界面语言不一样时，说明下面会出现「翻译」按钮，译文显示在原文下方。用的是 macOS 自带的翻译，在本机完成，需要 macOS 15 或更新。"),
-            ("EXIF 模板批量重命名与导出", "支持 {date}、{time}、{camera}、{focal}、{name}、{seq} 变量、5 套摄影预设与前 3 张实时预览，也兼容直接填前缀自动编号；同步改名 .xmp / .MOV 附属文件。导出前能看到预估体积。"),
+            ("EXIF 模板批量重命名与视频伴随文件同步", "支持 {date}、{time}、{camera}、{focal}、{name}、{seq} 变量、5 套摄影预设与前 3 张实时预览，也兼容直接填前缀自动编号；同步改名/移动/删除 .xmp、实况 .MOV 及大疆 .LRF/.SRT、GoPro .LRV/.THM、索尼 .XML 视频伴随文件。导出前能看到预估体积。"),
             ("导出限尺寸、去位置与去序列号", "⌘S 导出和批量转换格式时，可设长边像素、目标大小上限（MB）、转 sRGB；拍摄信息默认保留，位置信息和相机/镜头序列号都可以单独抹掉。"),
             ("颜色标签（XMP + 访达互通）", "按 6、7、8、9 打红、黄、绿、蓝标签，再按一次取消。同时写入访达标签与标准 xmp:Label，在 Lightroom 和 Capture One 里也能认出来。"),
             ("缩略图上点右键", "在底部缩略图上选一张或几张，点右键就能送去后期软件，设好了软件时菜单第一项直接写软件名和张数。「打开方式」里能临时换别的软件，评分、标签、标记、复制、分享、移到废纸篓在这里也能用。"),
@@ -382,7 +385,7 @@ HOME = {
             ("在鼠标处放大到 100%", "没有单键操作", "按 0"),
             ("打星（Lightroom 能读）", "不支持", "按 1–5"),
             ("挑出连拍、闭眼、模糊", "不支持", "清理模式"),
-            ("同名 RAW 和 JPG 一起处理", "不支持", "删除、清理时一起走"),
+            ("同名 RAW 和 JPG 一起处理", "不支持", "删除、90° 旋转、清理时一起走"),
             ("HEIC 批量转 JPG", "可以，要逐步导出", "整个文件夹一次转完"),
         ],
         "keys_title": "常用快捷键",
@@ -395,7 +398,7 @@ HOME = {
         "faq": [
             ("Flipic Lens 收费吗？", "看图、评星、标记、筛选、导出、清理、两款胶片滤镜这些都免费，没有广告，也不用注册账号，代码以 MIT 协议开源在 GitHub。另有可选的 <a href=\"/pro/\">Pro</a>，¥68 一次买断，下载后可以先试用 7 天，只加了批量处理、另外八款胶片滤镜和几个专业功能，大多数人用不上。"),
             ("Flipic Lens 和 App Store 上的 Flipic 是同一个吗？", "不是。Flipic Lens 原名 Flipic（更早叫 PixDeck），是 Mac 看图挑片软件；App Store 上的「Flipic: Photo Organizer」是另一位开发者的 iPhone App。为了区分，2026 年 11 月起改名 Flipic Lens，下载地址、激活码和设置都不变。"),
-            ("Mac App Store 上能下载吗？", "能，在 <a href=\"" + APP_STORE_URL + "\">Mac App Store</a> 搜 Flipic Lens" + (f"（上架时叫 {STORE_NAME}）" if STORE_NAME else "") + "，免费下载，中国大陆区暂未上架。App Store 版的 Pro 在 App 里购买，可以按月、按年订阅（年订阅首次有 7 天免费试用），也可以一次买断，付款和续订都由 Apple 处理。它和官网版是分开买的：官网的激活码在 App Store 版里用不了，App Store 里买的 Pro 也不能用在官网版上。"),
+            ("Mac App Store 上能下载吗？", "能，在 <a href=\"" + APP_STORE_URL + "\">Mac App Store</a> 搜 Flipic Lens" + (f"（上架时叫 {STORE_NAME}）" if STORE_NAME else "") + "，免费下载，中国大陆区暂未上架。App Store 版安装即享 7 天免绑卡 Pro 全功能免费体验，到期自动回到永久免费版、不会自动扣费；需要长期使用 Pro 时可在 App 内按月、按年订阅或一次买断，付款和续订由 Apple 处理。它和官网版是分开买的：官网的激活码在 App Store 版里用不了，App Store 里买的 Pro 也不能用在官网版上。"),
             ("从网上下载的安全吗？", "安装包用 Developer ID 签名，并通过了 Apple 公证，macOS 安装时会自动校验。Flipic Lens 没有账号，照片只在本机处理。"),
             ("能代替 Lightroom 挑片吗？", "挑片可以用它。在 Flipic Lens 里翻一遍、打星、删掉废片，打的星 Lightroom 和 Capture One 都读得到。调色修图还是回原来的软件，按 ⌘E 就能把当前这张在那边打开。"),
             ("和 Bridge、Photo Mechanic、Lightroom 有什么不同？", "Bridge 更像素材和元数据工具，Photo Mechanic 强在拷卡、IPTC 和交付，Lightroom Classic 要先进目录再挑。Flipic Lens 只做打开文件夹、翻页、看焦点、打星、标记和清理这一段，挑完再把留下的导入后期。完整对比见 <a href=\"/compare/\">Mac 看图与挑片软件对比</a>。"),
@@ -403,7 +406,7 @@ HOME = {
             ("照片的拍摄地点在地图上偏了几百米，怎么回事？", "国内地图用的不是照片里存的国际通用 GPS 坐标，直接放上去会偏几百米。在中国大陆拍的照片，Flipic Lens 会先换算成地图用的坐标再标点，iPhone 拍的照片会落在实际拍摄的地方，点开「地图」App 也一样。面板上显示的坐标数字还是照片里的原值。"),
             ("Mac 上怎么看下一张图片？", "用 Flipic Lens 双击任意一张图片，按右方向键就是下一张，左方向键是上一张，同一个文件夹里的图片都能翻到。"),
             ("怎么设为默认看图软件？", "打开 Flipic Lens 的设置（⌘,），在「通用」里点「设为默认看图软件」，常见图片格式和相机 RAW 一次设好。"),
-            ("能不能一次看很多张，像宫格那样？", "免费版翻片时，底部有胶片缩略图栏（支持鼠标滚轮直接翻图），单图窗口也免费自带直方图（H）、过曝警示（J）、焦点峰值（K）、相机对焦框（A）与快捷排序（⇅）。Pro 的工作台（⌥⌘B）把每场拍摄当一个项目，提供宫格、宫格+大图、胶片条（T）、单张和 2–9 张多图对比 5 种视图，侧栏可折叠（⌃⌘S），顶部实时显示 1★–5★ 数量角标，最右侧可一键展开一屏照片信息卡片（I），下载后可先免费试用 7 天。"),
+            ("能不能一次看很多张，像宫格那样？", "免费版翻片时，底部有胶片缩略图栏（支持滚轮与触控板自由横滑浏览），单图窗口也免费自带直方图（H）、过曝警示（J）、焦点峰值（K）、相机对焦框（A）与快捷排序（⇅）。Pro 的工作台（⌥⌘B）把每场拍摄当一个项目，提供宫格、宫格+大图、胶片条（T）、单张和 2–9 张多图对比 5 种视图，侧栏可折叠（⌃⌘S），顶部实时显示 1★–5★ 数量角标，最右侧可一键展开一屏照片信息卡片（I），下载后可先免费试用 7 天。"),
             ("外接硬盘上看图和 RAW 会不会很慢？", "针对外接机械硬盘、存储卡和网络盘，Flipic Lens 会把屏幕级预览图与缩略图缓存到 Mac 内置 SSD（上限 500 MB，最久未访问自动清理，可在「设置 › 看图 › 外接盘加速」开关或清空），同时对 RAW 做前 4 MB 内嵌预览快扫并切单通道顺序读。再次打开或拔盘重插同一块硬盘时翻图接近本地速度，放大到 100% 仍读原图。详见 <a href=\"/guides/external-drive-slow-photos-mac/\">Mac 外接硬盘打开照片慢的原因与提速办法</a>。"),
             ("支持哪些格式？", "JPEG、PNG、HEIC、WebP、GIF 动图、TIFF、AVIF、JPEG XL（macOS 14 起），以及索尼、佳能、尼康、富士等相机 RAW。"),
             ("Intel 芯片的 Mac 能用吗？", "能。Flipic Lens 同时支持 Apple 芯片和 Intel 芯片，需要 macOS 13 或更新版本。"),
@@ -422,7 +425,7 @@ HOME = {
         "deck_alt": "Flipic Lens showing photo {n} in a folder", "prev": "Previous", "next": "Next",
         "features": [
             ("filmstrip.webp", "Flipic Lens thumbnail strip and navigation arrows", "Page through the card, no import",
-             "<p>Double-click any photo in the folder and press <kbd>→</kbd> for the next one or <kbd>←</kbd> for the previous one. Click <kbd>⇅</kbd> at the top right (or right-click › Sort By) to switch between Same as Finder, Name, Date Taken, Date Added, Size or Rating on the fly; hover over the bottom filmstrip and roll the mouse wheel to flip photos.</p>"
+             "<p>Double-click any photo in the folder and press <kbd>→</kbd> for the next one or <kbd>←</kbd> for the previous one. Click <kbd>⇅</kbd> at the top right (or right-click › Sort By) to switch between Same as Finder, Name, Date Taken, Date Added, Size or Rating on the fly; scroll freely along the bottom filmstrip with a wheel or trackpad, and use mouse side buttons to flip photos.</p>"
              "<p>The next few photos are prepared in the background, and external hard drive or ExFAT SD card previews cache to your Mac’s internal SSD so reopening or reconnecting browses at near-local speed. Press <kbd>Space</kbd> and the window wraps to the photo’s aspect ratio.</p>"),
             ("zoom.webp", "Flipic Lens zooming to 100% at the pointer to check focus", "Hold 0 to check focus",
              "<p>Point at the eyes or whatever needs to be sharp and hold <kbd>0</kbd> to zoom to 100% around it; you can tell at once whether it’s in focus. Let go to see the whole photo. Pinch and scroll-wheel zoom also center on the pointer.</p>"
@@ -454,11 +457,11 @@ HOME = {
              "<p>Pick one in Export (⌘S), Batch Convert Format and, with Pro, export presets, or go straight to File › Export with Watermark…. Originals are never changed, and videos and animated images are skipped. A watermark makes reuse harder but does not prevent it, so don’t rely on it alone for anything important.</p>"),
         "more_title": "More features",
         "more": [
-            ("Quick sort (⇅) + filmstrip mouse-wheel flipping", "Both the Viewer top-right bar (plus right-click › Sort By) and all 5 Workbench views have a ⇅ quick sort menu for Same as Finder, Name, Capture Date, Date Added, Size or Rating. Hover over the bottom filmstrip and scroll vertically to flip photos (side buttons 3/4 also page), or hold ⌥ + wheel in the Workbench grid."),
+            ("Quick sort (⇅) + free-scrolling bottom filmstrip", "Both the Viewer top-right bar (plus right-click › Sort By) and all 5 Workbench views have a ⇅ quick sort menu for Same as Finder, Name, Capture Date, Date Added, Size or Rating. Scroll freely along the bottom filmstrip with a mouse wheel or trackpad without changing the preview (click any thumbnail to switch, or use mouse side buttons 3/4 to flip photos)."),
             ("Detect & fix mismatched image extensions (Free)", "PNG or WebP images saved as .jpg break Finder thumbnails and Photoshop. Flipic Lens flags mismatches on open in a top banner and Photo Info, and Tools › Fix Mismatched Extensions… scans a whole folder in milliseconds to losslessly rename extensions (syncing .xmp/.MOV) or convert to real JPEG with white transparency flattening."),
             ("Deep ExFAT & external hard drive cold-read acceleration", "On external HDDs, ExFAT SD cards and network shares: POSIX sequential large-chunk reads, per-volume priority serial I/O, 4 MB RAW prefix embedded previews, zero Finder-tag/AppleDouble seeks, plus a 500 MB local SSD preview & thumbnail cache (toggle or clear in Settings › Viewing)."),
             ("Location map that lines up in China", "Press I and photos with a location show where they were taken. Photos from mainland China are converted to the coordinates maps there use, so the pin isn’t a few hundred metres off; Hong Kong, Macau, Taiwan and the rest of the world need no conversion. The map loads only when you ask for it."),
-            ("Four up in Viewer, 2–9 up in Workbench", "Press ⇧C in the Viewer to compare four burst frames side by side with synced zoom and pan; Pro Workbench lets you select 2 to 9 photos for adaptive multi-pane comparison synced with the right Photo Info card."),
+            ("Four up in Viewer, 2–9 up in Workbench & batch export", "Press ⇧C in the Viewer to compare four burst frames side by side with synced zoom and pan; Pro Workbench lets you select 2 to 9 photos for adaptive multi-pane comparison synced with the right Photo Info card. Both Viewer and Workbench support ⌘A Select All plus batch Export As (⌘S), Resize, Watermark and Export Presets."),
             ("Open in your editor", "⌘E opens the current photo in Photoshop, Lightroom or Capture One, or its RAW file if there is one with the same name."),
             ("RAW and JPG as one (Pro)", "If you shoot RAW + JPG, the two files with the same name show as one photo; press V to switch between them. Ratings, marks and deletes count once."),
             ("Match from a client’s filename list (Pro)", "Paste a client’s messy list of filenames or trailing numbers from chat or email (Photo › Match from Filename List…) to match files across extensions (.JPG → .ARW) and RAW+JPG pairs, then filter, mark or export."),
@@ -468,10 +471,10 @@ HOME = {
             ("Keep on top and share", "Click the pin at the top right to keep the window above other apps, handy for a reference image while editing. The share button sends the photo by AirDrop, Messages or Mail."),
             ("Slideshow", "Each photo stays 1 to 10 seconds and the crossfade length is adjustable. Click to pause; while paused you can page and rate."),
             ("Batch convert HEIC to JPG", "Convert a whole folder to JPEG, PNG or HEIC. Choose where the results go; files with the same name are never overwritten, the originals are left alone, and you can cancel part way."),
-            ("Rotate, crop and straighten", "90° turns only change the orientation tag, for JPEG, HEIC and camera RAW alike, so nothing is re-encoded. ⇧R opens Crop & Straighten: drag the frame or pick a ratio, then overwrite the original or save a copy. RAW files are not changed; the crop is saved as a JPEG."),
+            ("Paired JPG + RAW lossless 90° rotation, crop & straighten", "90° turns only update the orientation tag across JPEG, HEIC and 20 camera RAW formats (including Canon .CR3) with zero re-encoding. When a folder has a paired JPG/HEIC and RAW, saving an overwrite 90° rotation syncs both files together automatically. ⇧R crops and straightens (RAW crops save as JPEG without altering the RAW)."),
             ("Captions stored in the file", "Press I and the headline and caption written into the file (IPTC) are shown at the top of the info panel, above the creator, credit, copyright, place and keywords. The text can be selected and copied. ⇧I switches between Essentials and All. Flipic Lens reads this data and does not edit it."),
             ("Translate a caption", "When a caption is in a different language from the interface, a Translate button appears under it and the translation is shown below the original. It uses the translation built into macOS, on your Mac, and needs macOS 15 or later."),
-            ("EXIF template batch rename & export", "Rename folders with {date}, {time}, {camera}, {focal}, {name} and {seq} tokens, 5 presets and live preview (plain prefixes still auto-number), keeping .xmp / .MOV sidecars in sync. Export shows an estimated file size beforehand."),
+            ("EXIF template batch rename & video companion sync", "Rename folders with {date}, {time}, {camera}, {focal}, {name} and {seq} tokens, 5 presets and live preview (plain prefixes still auto-number), keeping .xmp / .MOV plus DJI (.LRF/.SRT), GoPro (.LRV/.THM) and Sony (.XML) video companions in sync across delete, move, copy and rename. Export shows an estimated file size beforehand."),
             ("Size limits, GPS & serial stripping on export", "Export (⌘S) and Batch Convert can cap the long edge in pixels, target a file size in MB and convert to sRGB. Shooting info stays by default, while GPS location and camera/lens serial numbers can be stripped independently."),
             ("Color tags (XMP + Finder)", "Press 6, 7, 8 or 9 for red, yellow, green or blue; press again to clear. Writes both Finder tags and standard xmp:Label so Lightroom and Capture One read them too."),
             ("Right-click on thumbnails", "Select one or several photos in the thumbnail strip and right-click to send them to your editor; when one is set, the first item names it and the count. Open With lets you pick another app for this time, and rating, tags, marks, copy, share and Move to Trash work here too."),
@@ -486,7 +489,7 @@ HOME = {
             ("Zoom to 100% at the pointer", "No single key", "Press 0"),
             ("Star ratings Lightroom can read", "No", "Press 1–5"),
             ("Find bursts, closed eyes, blur", "No", "Cleanup Mode"),
-            ("RAW and JPG pairs handled together", "No", "When deleting and cleaning up"),
+            ("RAW and JPG pairs handled together", "No", "Delete, 90° rotate & cleanup"),
             ("Batch convert HEIC to JPG", "Yes, export step by step", "A whole folder at once"),
         ],
         "keys_title": "Keyboard shortcuts",
@@ -499,7 +502,7 @@ HOME = {
         "faq": [
             ("Is Flipic Lens free?", "Viewing, ratings, marks, filtering, export, Cleanup Mode and two film looks are free, with no ads and no account, and the code is MIT licensed on GitHub. There is an optional <a href=\"/en/pro/\">Pro</a> upgrade, $12.99 once, with a 7-day trial in every download. It adds batch tools, the other eight film looks and a few pro features; most people won’t need it."),
             ("Is Flipic Lens the same as Flipic on the App Store?", "No. Flipic Lens was formerly Flipic (and PixDeck before that) and is a Mac culling app. “Flipic: Photo Organizer” on the App Store is an iPhone app from another developer. We renamed to Flipic Lens in November 2026 to keep the two apart; download links, license keys and settings are unchanged."),
-            ("Is Flipic Lens on the Mac App Store?", "Yes. Search for Flipic Lens on the <a href=\"" + APP_STORE_URL + "\">Mac App Store</a>" + (f" (it launched there as {STORE_NAME})" if STORE_NAME else "") + "; it is a free download, not available in mainland China. In the App Store version, Pro is bought inside the app as a monthly or yearly subscription (the yearly plan starts with a 7-day free trial for new subscribers) or a one-time purchase, and Apple handles payment and renewals. It is bought separately from the website version: a license key from flipic.app doesn’t work in the App Store version, and Pro bought on the App Store doesn’t carry over to the website version."),
+            ("Is Flipic Lens on the Mac App Store?", "Yes. Search for Flipic Lens on the <a href=\"" + APP_STORE_URL + "\">Mac App Store</a>" + (f" (it launched there as {STORE_NAME})" if STORE_NAME else "") + "; it is a free download, not available in mainland China. New installs include a 7-day complimentary Pro preview with no payment required, automatically returning to the permanent free version on day 8; Pro is available as a monthly or yearly subscription or a one-time purchase, handled by Apple. It is bought separately from the website version: a license key from flipic.app doesn’t work in the App Store version, and Pro bought on the App Store doesn’t carry over to the website version."),
             ("Is the download safe?", "It is signed with a Developer ID and notarized by Apple; macOS checks it on install. Flipic Lens has no account and keeps photos on your Mac."),
             ("Can it replace Lightroom for culling?", "For culling, yes; for editing, no. Page through, check focus, rate, mark and delete rejects in Flipic Lens, and Lightroom or Capture One will read the ratings. Edit in the app you already use; ⌘E opens the current photo there."),
             ("How is Flipic Lens different from Bridge, Photo Mechanic or Lightroom?", "Bridge is an asset and metadata browser, Photo Mechanic is built for ingest, IPTC and delivery, and Lightroom Classic works from an imported catalog. Flipic Lens covers the catalog-free first pass: open a folder, page, check focus, rate, mark and clean up, then send the keepers to your editor. See the <a href=\"/en/compare/\">full comparison</a>."),
@@ -507,7 +510,7 @@ HOME = {
             ("Why is a photo’s location a few hundred metres off on the map?", "In mainland China, maps use a different coordinate system from the standard GPS coordinates stored in photos, so a pin placed directly ends up a few hundred metres away. Flipic Lens converts coordinates for photos taken there before placing the pin, and does the same when opening Maps. The coordinates shown as text are still the values stored in the photo."),
             ("How do I see the next image on a Mac?", "Double-click any image in Flipic Lens and press the right arrow key for the next one, the left arrow for the previous one, across the whole folder."),
             ("How do I make it my default viewer?", "Open Settings (⌘,) and click Make Default Viewer under General; common image formats and camera RAW are set in one go."),
-            ("Can I see many photos at once, in a grid?", "The free version includes a bottom filmstrip with mouse-wheel paging, single-viewer histogram (H), clipping zebras (J), focus peaking (K), camera AF point (A) and quick sort (⇅). Pro adds the Workbench (⌥⌘B): one project per shoot with a collapsible sidebar (⌃⌘S), live per-star counts, five view modes including Filmstrip (T) and 2–9 photo multi-compare, and a one-screen Photo Info card on the right (I), with a 7-day trial in every download."),
+            ("Can I see many photos at once, in a grid?", "The free version includes a free-scrolling bottom filmstrip, single-viewer histogram (H), clipping zebras (J), focus peaking (K), camera AF point (A) and quick sort (⇅). Pro adds the Workbench (⌥⌘B): one project per shoot with a collapsible sidebar (⌃⌘S), live per-star counts, five view modes including Filmstrip (T) and 2–9 photo multi-compare, and a one-screen Photo Info card on the right (I), with a 7-day trial in every download."),
             ("Is it fast with photos on an external hard drive?", "For external hard drives, SD cards and network shares, Flipic Lens caches screen-sized previews and thumbnails on your Mac’s internal SSD (up to 500 MB with automatic LRU cleanup; toggle or clear in Settings › Viewing › External drives), scans only the first 4 MB of RAW files for embedded previews, and switches to single-lane sequential I/O on slow storage. Reopening or reconnecting the same drive browses at near-local speed, while 100% zoom always reads the original. See <a href=\"/en/guides/fast-photo-viewer-external-hard-drive-mac/\">why photos open slowly from an external hard drive on Mac</a>."),
             ("Which formats are supported?", "JPEG, PNG, HEIC, WebP, animated GIF, TIFF, AVIF, JPEG XL (macOS 14 or later) and camera RAW from Sony, Canon, Nikon, Fujifilm and others."),
             ("Does it run on Intel Macs?", "Yes. Flipic Lens is universal for Apple silicon and Intel and needs macOS 13 or later."),
@@ -2069,10 +2072,28 @@ def render_home(lang):
     h = HOME[lang]
     t = T[lang]
     path = t["home"]
+    mp4_url = f"{MEDIA}flipic-lens-promo-{lang}.mp4"
+    poster_url = f"{MEDIA}flipic-lens-promo-{lang}-poster.webp"
+    video_name = "Flipic Lens 38 秒产品宣传片（macOS 看图与摄影挑片）" if lang == "zh" else "Flipic Lens 38s Product Film (Mac Photo Viewer & RAW Culling)"
+    video_desc = (
+        "38 秒真机演示：双击秒开 20+ 种相机 RAW、按住 0 查 100% 焦点、1–5 星写入 Lightroom 标准 XMP、免费 H/J/K/A 单图质检、本机离线连拍闭眼清理、Pro 工作台多图对比、胶片/LUT 与一键 EXIF 相框。"
+        if lang == "zh" else
+        "38-second real-UI overview: double-click to arrow through 20+ camera RAW formats, hold 0 for 100% focus, 1–5★ XMP ratings for Lightroom, free H/J/K/A inspection overlays, on-device blink cleanup, Pro Workbench multi-compare, film/LUTs and EXIF photo frames."
+    )
     schema = [app_schema(lang, h["desc"]), faq_schema(h["faq"] + (h["wm_faq"] if SHOW_WATERMARK else [])),
-              {"@context": "https://schema.org", "@type": "WebSite", "name": "Flipic Lens", "url": f"{BASE}{path}", "inLanguage": t["lang"]}]
+              {"@context": "https://schema.org", "@type": "WebSite", "name": "Flipic Lens", "url": f"{BASE}{path}", "inLanguage": t["lang"]},
+              {"@context": "https://schema.org", "@type": "VideoObject", "name": video_name, "description": video_desc,
+               "thumbnailUrl": f"{BASE}{poster_url}", "contentUrl": f"{BASE}{mp4_url}",
+               "uploadDate": f"{UPDATED}T00:00:00+08:00", "duration": "PT38S", "inLanguage": t["lang"]}]
     out = head(lang, path, h["title"], h["desc"], schema) + header(lang, path)
-    first = f'<img class="on" src="{SHOTS}browse-01.webp" alt="{esc(h["deck_alt"].format(n=1))}" width="1440" height="900" fetchpriority="high">'
+    first = f'<img class="on" src="{SHOTS}browse-01.webp" alt="{esc(h["deck_alt"].format(n=1))}" width="1440" height="900" loading="lazy">'
+    tab_reel = "▶ 38 秒功能宣传片" if lang == "zh" else "▶ 38s Product Film"
+    tab_deck = "← → 键盘试翻（8 张）" if lang == "zh" else "← → Try Arrow Keys (8 photos)"
+    reel_meta = (
+        "38 秒实机功能演示：RAW 秒开翻页、按住 0 看 100% 焦点、免费 H/J/K/A 质检、离线闭眼清理、Pro 工作台、胶片 / LUT 与 EXIF 相框（可在播放器右下角开启轻触按键音效）。"
+        if lang == "zh" else
+        "38s real-UI overview: instant RAW paging, hold 0 for 100% focus, free H/J/K/A overlays, on-device blink cleanup, Pro Workbench, film/LUTs & EXIF frames (unmute for subtle key clicks)."
+    )
     out += f"""<main id="main">
 <section class="wrap hero">
   <p class="eyebrow rise">{h['eyebrow']}</p>
@@ -2080,15 +2101,29 @@ def render_home(lang):
   <p class="lede rise">{h['lede']}</p>
   <div class="rise">{download_block(lang, brew=True, win=SHOW_WINDOWS_WAITLIST)}</div>
 </section>
-<section class="wrap stage" aria-label="{'翻页演示' if lang == 'zh' else 'Paging demo'}">
-  <div class="frame" id="frame" data-total="8" data-base="{SHOTS}" data-alt="{esc(h['deck_alt'])}">{first}</div>
-  <div class="deck">
-    <span class="hint-keys">{h['deck_hint']}</span>
-    <span class="keys">
-      <button type="button" data-step="-1" aria-label="{h['prev']}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>
-      <span class="count" id="count" aria-live="polite">1 / 8</span>
-      <button type="button" data-step="1" aria-label="{h['next']}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
-    </span>
+<section class="wrap stage" aria-label="{'产品演示' if lang == 'zh' else 'Product demo'}">
+  <div class="stage-tabs" role="tablist">
+    <button type="button" class="stage-tab on" role="tab" aria-selected="true" data-stage="reel">{tab_reel}</button>
+    <button type="button" class="stage-tab" role="tab" aria-selected="false" data-stage="deck">{tab_deck}</button>
+  </div>
+  <div class="stage-panel" data-panel="reel">
+    <div class="reel-frame">
+      <video class="reel-video" autoplay muted loop playsinline controls preload="metadata" poster="{poster_url}" width="1600" height="900" aria-label="{esc(video_name)}">
+        <source src="{mp4_url}" type="video/mp4">
+      </video>
+    </div>
+    <p class="reel-meta">{reel_meta}</p>
+  </div>
+  <div class="stage-panel" data-panel="deck" hidden>
+    <div class="frame" id="frame" data-total="8" data-base="{SHOTS}" data-alt="{esc(h['deck_alt'])}">{first}</div>
+    <div class="deck">
+      <span class="hint-keys">{h['deck_hint']}</span>
+      <span class="keys">
+        <button type="button" data-step="-1" aria-label="{h['prev']}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>
+        <span class="count" id="count" aria-live="polite">1 / 8</span>
+        <button type="button" data-step="1" aria-label="{h['next']}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
+      </span>
+    </div>
   </div>
 </section>
 <div class="wrap" id="features">
@@ -2184,7 +2219,7 @@ PRO = {
             "h": "工作台：5 种视图 + 一屏照片信息栏",
             "body": [
                 "另开一个窗口管一场一场的拍摄（菜单「窗口 › 工作台」，快捷键 <kbd>⌥⌘B</kbd>）。左侧每个拍摄文件夹是一个项目，可置顶、分组、标颜色、改状态（待挑 / 挑片中 / 已交付），按 <kbd>⌃⌘S</kbd> 随时折叠腾出整块屏幕。",
-                "提供宫格、宫格 + 大图、胶片条（<kbd>T</kbd> 切换，底部缩略图支持鼠标滚轮直接翻片）、单张和 2–9 图多图对比 5 种视图。顶部一排实时统计 1★–5★ 数量角标，一键精确筛星，右上角 <kbd>⇅</kbd> 随时改排序，点 <kbd>ⓘ</kbd> 或按 <kbd>I</kbd> 在最右侧贴边展开完整照片信息卡片（直方图、全参数、IPTC 翻译与地图一屏看完，窄屏自动切浮层）。",
+                "提供宫格、宫格 + 大图、胶片条（<kbd>T</kbd> 切换，底部缩略图栏支持滚轮和触控板自由横滑浏览）、单张和 2–9 图多图对比 5 种视图。顶部一排实时统计 1★–5★ 数量角标，一键精确筛星，右上角 <kbd>⇅</kbd> 随时改排序，点 <kbd>ⓘ</kbd> 或按 <kbd>I</kbd> 在最右侧贴边展开完整照片信息卡片（直方图、全参数、IPTC 翻译与地图一屏看完，窄屏自动切浮层）。支持全视图 <kbd>⌘A</kbd> 全选与批量导出为（<kbd>⌘S</kbd>）、调整尺寸、加水印与导出预设。",
                 "还能按已标记、闭眼、模糊、连拍一键筛选：点「闭眼」，闭着眼的照片就单独列出来并框出人脸。",
             ],
             "img": "pro-closed-eyes.webp",
@@ -2286,7 +2321,7 @@ PRO = {
             "h": "Workbench: 5 views &amp; a one-screen Photo Info card",
             "body": [
                 "A dedicated window for managing your shoots (Window › Workbench, or <kbd>⌥⌘B</kbd>). Each shoot folder on the left is a project you can pin, group, color-label and track as To cull, Culling or Delivered—collapse the sidebar anytime with <kbd>⌃⌘S</kbd>.",
-                "Switch across five views: Grid, Grid + Preview, Filmstrip (<kbd>T</kbd>, with mouse-wheel paging right over the bottom strip), Single and 2–9 photo Compare. Live per-star counters (★1–★5) let you filter exact ratings in one click, <kbd>⇅</kbd> changes sort order on the fly, and <kbd>ⓘ</kbd> or <kbd>I</kbd> docks a full Photo Info card on the right (RGB histogram, camera/lens EXIF, IPTC + translation and map in one screen, floating automatically on narrow windows).",
+                "Switch across five views: Grid, Grid + Preview, Filmstrip (<kbd>T</kbd>, with free horizontal wheel and trackpad scrolling along the bottom strip), Single and 2–9 photo Compare. Live per-star counters (★1–★5) let you filter exact ratings in one click, <kbd>⇅</kbd> changes sort order on the fly, and <kbd>ⓘ</kbd> or <kbd>I</kbd> docks a full Photo Info card on the right (RGB histogram, camera/lens EXIF, IPTC + translation and map in one screen, floating automatically on narrow windows). Includes <kbd>⌘A</kbd> Select All and batch Export As (<kbd>⌘S</kbd>), Resize, Watermark and Export Presets.",
                 "Filter by Marked, Blinks, Blurry or Bursts in one click: Blinks isolates every shot with closed eyes and outlines the flagged face.",
             ],
             "img": "pro-closed-eyes-en.webp",
@@ -2776,6 +2811,11 @@ def main():
         shutil.copy(DOCS / name, OUT / name)
     shutil.copytree(DOCS / "shots", OUT / "shots" / SHOTS_V,
                     ignore=None if SHOW_WATERMARK else shutil.ignore_patterns("wm-*"))
+    if MEDIA_FILES:
+        media_out = OUT / "media" / MEDIA_V
+        media_out.mkdir(parents=True, exist_ok=True)
+        for mf in MEDIA_FILES:
+            shutil.copy(mf, media_out / mf.name)
     shutil.copytree(DOCS / "download", OUT / "download")
     shutil.copy(ROOT / "src/site.css", OUT / "site.css")
     shutil.copy(ROOT / "src/site.js", OUT / "site.js")
@@ -2873,6 +2913,8 @@ Key facts:
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: interest-cohort=()
 /shots/*
+  Cache-Control: public, max-age=2592000, immutable
+/media/*
   Cache-Control: public, max-age=2592000, immutable
 /site.css
   Cache-Control: public, max-age=31536000, immutable
