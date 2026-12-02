@@ -221,9 +221,10 @@ Açmak için klasör veya resim sürükleyin";
 
 
 /* Esc 关闭 */
-"menu.escCloses" = "Esc pencereyi kapatır";
+"set.escCloses" = "Pencereyi Esc veya ⌘W ile kapat";
 "msg.escClosesOn" = "Fotoğraf pencereye sığdırılmışken Esc artık Flipic'i kapatır";
 "msg.escClosesOff" = "Esc artık pencereyi kapatmaz";
+"msg.cmdWHint" = "⌘W pencereyi hemen kapatsın mı? Ayarlar'da “Pencereyi Esc veya ⌘W ile kapat” seçeneğini aç.";
 
 /* 设置窗口、自定义快捷键 */
 "menu.settings" = "Ayarlar…";
@@ -233,8 +234,8 @@ Açmak için klasör veya resim sürükleyin";
 "set.sort" = "Sıralama:";
 "set.paging" = "Sayfa geçişi:";
 "set.slideInterval" = "Slayt gösterisi aralığı:";
-"set.esc" = "Esc tuşu:";
-"set.escNote" = "Fotoğraf pencereye sığdırılmışken Esc pencereyi kapatır; büyütülmüşse önce sığdırır. Finder'da ⌘↓ ile açınca Hızlı Bakış gibi kullanılır.";
+"set.esc" = "Esc / ⌘W:";
+"set.escNote" = "Finder'dan bir fotoğraf açıldığında tek tuş pencereyi kapatır, Hızlı Bakış gibi. Büyütülmüşse Esc önce fotoğrafı pencereye sığdırır. Klasör açıldığında ⌘W önce başlangıç sayfasına döner, böylece klasör değiştirebilirsin.";
 "set.editor" = "Fotoğraf düzenleyici:";
 "set.editorNote" = "\"Düzenleyicide düzenle\" geçerli fotoğrafı bu uygulamada açar. Aynı adlı bir RAW varsa RAW açılır.";
 "set.editorNone" = "Ayarlanmadı";
@@ -311,6 +312,8 @@ Açmak için klasör veya resim sürükleyin";
 "set.thumbMedium" = "Orta";
 "set.thumbLarge" = "Büyük";
 "set.thumbXL" = "Çok büyük";
+"set.thumbOff" = "Kapalı";
+"set.thumbsNote" = "Kapalıyken görüntüleyici penceresinin altında küçük resim şeridi gösterilmez. Geçici olarak açmak için T tuşuna basın.";
 "exif.depth" = "Renk derinliği";
 "exif.bits" = "%d bit";
 "exif.location" = "Konum";
@@ -654,7 +657,7 @@ Açmak için klasör veya resim sürükleyin";
 "ocr.copied" = "%d satır metin kopyalandı";
 "set.text" = "Metin:";
 "set.liveText" = "Fotoğraflardaki metni otomatik tanı";
-"set.liveTextNote" = "Bir fotoğrafta kısa bir süre durulunca metni tanınır; doğrudan seçilebilir, kopyalanabilir ve aranabilir. Kapalıyken de “Görseldeki Tüm Metni Kopyala” kullanılabilir.";
+"set.liveTextNote" = "Fotoğraftaki metin, fotoğraf açılır açılmaz tanınır; doğrudan seçilebilir, kopyalanabilir ve aranabilir. Kapalıyken de “Görseldeki Tüm Metni Kopyala” kullanılabilir.";
 
 /* 按内容查找（Pro） */
 "menu.searchContent" = "İçeriğe Göre Bul…";
@@ -1460,3 +1463,11 @@ Açmak için klasör veya resim sürükleyin";
 "dp.never" = "Bir daha sorma";
 "dp.close" = "Kapat";
 "dp.done" = "Fotoğraflar artık çift tıklayınca Flipic ile açılacak";
+"set.ocr.title" = "Daha doğru metin tanıma (ekran görüntüleri, belgeler, tablolar)";
+"set.ocr.note" = "Yaklaşık 13 MB’lık bir tanıma modeli indirdiğinizde ekran görüntülerinden, belgelerden ve tablolardan kopyalanan metin çok daha doğru olur; tablolar doğrudan elektronik tablo uygulamalarına yapıştırılabilir. Fotoğraflar yine sistemin tanımasını kullanır. Her şey bu Mac’te yapılır, hiçbir görüntü yüklenmez.";
+"set.ocr.download" = "İndir";
+"set.ocr.notInstalled" = "İndirilmedi, yaklaşık %d MB";
+"set.ocr.deleteConfirm" = "İndirilen metin tanıma modeli silinsin mi?";
+"set.ocr.deleteInfo" = "“Görüntüdeki Tüm Metni Kopyala” yalnızca sistem tanımasını kullanmaya geri döner. İstediğiniz zaman yeniden indirebilirsiniz.";
+"set.ocr.licenseInfo" = "Metin tanıma modeli PaddlePaddle’ın PP-OCRv6 modelidir ve Apache License 2.0 kapsamında kullanılır. Flipic onu yalnızca Core ML biçimine dönüştürdü, başka bir değişiklik yapmadı.";
+"ocr.copiedTable" = "%d satır metin kopyalandı. Tablo doğrudan elektronik tablo uygulamalarına yapıştırılabilir";

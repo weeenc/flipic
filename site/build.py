@@ -2632,6 +2632,12 @@ def render_changelog(lang):
     desc = ("Flipic Lens 各版本更新记录：摄影质检、EXIF 参数相框、外接盘 SSD 缓存、跟随访达排序、胶片滤镜与水印导出。" if is_zh
             else "Flipic Lens release history: photographer inspection tools, EXIF photo frame, external drive SSD cache, Same as Finder sort, film looks and watermarks.")
     entries_zh = [
+        ("1.0.71", "2026-12-03", [
+            "打开照片就能选中图里的文字（免费）：不用再停留等待，识别改用原图，小字认得更准；翻到前后几张时已经提前识别好，几乎不用等。",
+            "更准的文字识别（免费，可选下载约 13 MB 的模型）：在「设置 › 看图 › 文字」下载后，复制截图、文档、表格里的文字会准很多，表格可以直接粘贴到 Numbers、Excel 等表格软件；照片照旧用系统识别，全部在本机完成，不上传图片。",
+            "缩略图栏可以在设置里直接关掉（免费）：「设置 › 看图 › 缩略图」选「关」，看图窗口不再显示底部缩略图栏，按 T 可以临时打开。",
+            "⌘W 可以和 Esc 一样一下关掉窗口（免费）：在设置里打开「按 Esc 或 ⌘W 关闭窗口」后，从访达打开的照片按 ⌘W 直接关闭；没打开时，⌘W 先回到开始页，方便换文件夹。",
+        ]),
         ("1.0.70", "2026-11-28", [
             "同名 JPG + RAW 90° 旋转同步无损写回（免费 + Pro）：在看图模式或工作台里旋转并覆盖原图时，只要同目录存在同名 JPG / HEIC 与 RAW（如 .CR3 / .CR2 / .ARW / .NEF / .RAF / .DNG 等），无论是否开启「合并显示 JPG 和 RAW」，现在都会双向同步无损写回两份原文件并立即刷新缩略图，提示条明确显示实际写回格式（如 JPG + CR3）。",
         ]),
@@ -2707,6 +2713,12 @@ def render_changelog(lang):
         ]),
     ]
     entries_en = [
+        ("1.0.71", "2026-12-03", [
+            "Select text in a photo as soon as it opens (Free): no more waiting on the photo; recognition now reads the original image, so small text is recognized more reliably, and the photos before and after are recognized ahead of time.",
+            "More accurate text recognition (Free, optional download of about 13 MB): download the model in Settings › Viewing › Text and copying text from screenshots, documents and tables becomes much more accurate; tables paste straight into Numbers or Excel. Photos still use the system recognizer. Everything runs on this Mac and no images are uploaded.",
+            "Turn off the thumbnail strip in Settings (Free): set Settings › Viewing › Thumbnails to Off and the viewer no longer shows the strip at the bottom; press T to show it temporarily.",
+            "Close the window with ⌘W like Esc (Free): with “Close the window with Esc or ⌘W” turned on, ⌘W closes a photo opened from Finder right away; with it off, ⌘W first returns to the start screen so you can open another folder.",
+        ]),
         ("1.0.70", "2026-11-28", [
             "Paired JPG + RAW lossless 90° rotation sync (Free + Pro): when overwriting a 90° rotation in Viewer or Workbench, any same-name paired JPG / HEIC and RAW file (.CR3, .CR2, .ARW, .NEF, .RAF, .DNG and more) in the same folder is now rotated losslessly together in both directions whether or not Merge JPG & RAW is enabled, with immediate thumbnail refresh and format feedback (such as JPG + CR3).",
         ]),

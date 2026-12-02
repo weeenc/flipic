@@ -221,9 +221,10 @@ Return  重新命名目前圖片
 
 
 /* Esc 关闭 */
-"menu.escCloses" = "按 Esc 關閉視窗";
+"set.escCloses" = "按 Esc 或 ⌘W 關閉視窗";
 "msg.escClosesOn" = "符合視窗時按 Esc 關閉 Flipic";
 "msg.escClosesOff" = "Esc 不再關閉視窗";
+"msg.cmdWHint" = "想按 ⌘W 直接關掉視窗？可以在設定裡打開「按 Esc 或 ⌘W 關閉視窗」。";
 
 /* 设置窗口、自定义快捷键 */
 "menu.settings" = "設定…";
@@ -233,8 +234,8 @@ Return  重新命名目前圖片
 "set.sort" = "排序方式：";
 "set.paging" = "翻頁：";
 "set.slideInterval" = "幻燈片間隔：";
-"set.esc" = "Esc 鍵：";
-"set.escNote" = "符合視窗時按 Esc 直接關閉，放大時先復原。搭配 Finder 的 ⌘↓ 開啟，可以當快速查看用。";
+"set.esc" = "Esc / ⌘W：";
+"set.escNote" = "從 Finder 開啟照片時，按一下就關掉視窗，像快速查看一樣；放大時 Esc 先復原到符合視窗。開啟的是檔案夾時，⌘W 先回到開始頁，方便換檔案夾。";
 "set.editor" = "後製軟體：";
 "set.editorNote" = "「在後製軟體中編輯」用它開啟目前的照片，同名 RAW 也在時開啟 RAW。";
 "set.editorNone" = "未設定";
@@ -311,6 +312,8 @@ Return  重新命名目前圖片
 "set.thumbMedium" = "中";
 "set.thumbLarge" = "大";
 "set.thumbXL" = "特大";
+"set.thumbOff" = "關";
+"set.thumbsNote" = "關掉後看圖視窗底部不顯示縮圖列，按 T 可以暫時打開。";
 "exif.depth" = "色彩深度";
 "exif.bits" = "%d 位元";
 "exif.location" = "拍攝地點";
@@ -654,7 +657,7 @@ Return  重新命名目前圖片
 "ocr.copied" = "已拷貝 %d 行文字";
 "set.text" = "文字：";
 "set.liveText" = "自動辨識圖中文字";
-"set.liveTextNote" = "在一張照片上停留片刻後辨識圖中文字，可以直接選取、拷貝、查詢。關掉後，「拷貝圖中全部文字」仍可使用。";
+"set.liveTextNote" = "打開照片就辨識圖中文字，可以直接選取、拷貝、查詢。關掉後，「拷貝圖中全部文字」仍可使用。";
 
 /* 按内容查找（Pro） */
 "menu.searchContent" = "按內容尋找…";
@@ -1465,3 +1468,11 @@ Return  重新命名目前圖片
 "dp.never" = "不再提示";
 "dp.close" = "關閉";
 "dp.done" = "之後按兩下照片都會用 Flipic 打開";
+"set.ocr.title" = "更準的文字辨識（截圖、文件、表格）";
+"set.ocr.note" = "下載一個約 13 MB 的辨識模型後，拷貝截圖、文件、表格裡的文字會準很多，表格可以直接貼到試算表軟體。照片照舊用系統辨識。全部在本機完成，不上傳圖片。";
+"set.ocr.download" = "下載";
+"set.ocr.notInstalled" = "未下載，約 %d MB";
+"set.ocr.deleteConfirm" = "刪除下載的文字辨識模型？";
+"set.ocr.deleteInfo" = "「拷貝圖中全部文字」會回到只用系統內建的辨識。之後想用再下載一次。";
+"set.ocr.licenseInfo" = "文字辨識模型來自 PaddlePaddle 的 PP-OCRv6，依 Apache License 2.0 使用。Flipic 把它轉換成了 Core ML 格式，沒有做其他改動。";
+"ocr.copiedTable" = "已拷貝 %d 行文字，表格可以直接貼到試算表軟體";

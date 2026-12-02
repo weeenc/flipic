@@ -221,9 +221,10 @@ Return  表示中の画像を名称変更
 
 
 /* Esc 关闭 */
-"menu.escCloses" = "Esc でウインドウを閉じる";
+"set.escCloses" = "Esc または ⌘W でウインドウを閉じる";
 "msg.escClosesOn" = "ウインドウに合わせた状態で Esc を押すと Flipic を閉じます";
 "msg.escClosesOff" = "Esc でウインドウを閉じなくなりました";
+"msg.cmdWHint" = "⌘W ですぐにウインドウを閉じたいですか？設定で「Esc または ⌘W でウインドウを閉じる」をオンにしてください。";
 
 /* 设置窗口、自定义快捷键 */
 "menu.settings" = "設定…";
@@ -233,8 +234,8 @@ Return  表示中の画像を名称変更
 "set.sort" = "並べ替え：";
 "set.paging" = "ページ送り：";
 "set.slideInterval" = "スライドショーの間隔：";
-"set.esc" = "Esc キー：";
-"set.escNote" = "ウインドウに合わせて表示しているときは Esc で閉じ、拡大中はまず元に戻します。Finder の ⌘↓ で開けばクイックルックのように使えます。";
+"set.esc" = "Esc / ⌘W：";
+"set.escNote" = "Finder から写真を開いたときは、1 回押すだけでウインドウが閉じ、クイックルックのように使えます。拡大中は Esc でまずウインドウに合わせます。フォルダを開いたときは、⌘W でまず開始ページに戻るので、フォルダを切り替えられます。";
 "set.editor" = "編集アプリ：";
 "set.editorNote" = "「編集アプリで編集」で現在の写真をこのアプリで開きます。同名の RAW があれば RAW を開きます。";
 "set.editorNone" = "未設定";
@@ -311,6 +312,8 @@ Return  表示中の画像を名称変更
 "set.thumbMedium" = "中";
 "set.thumbLarge" = "大";
 "set.thumbXL" = "特大";
+"set.thumbOff" = "オフ";
+"set.thumbsNote" = "オフにすると、表示ウインドウの下部にサムネールバーを表示しません。T キーで一時的に表示できます。";
 "exif.depth" = "色深度";
 "exif.bits" = "%d ビット";
 "exif.location" = "撮影地";
@@ -654,7 +657,7 @@ Return  表示中の画像を名称変更
 "ocr.copied" = "%d 行のテキストをコピーしました";
 "set.text" = "テキスト：";
 "set.liveText" = "画像内のテキストを自動で認識";
-"set.liveTextNote" = "写真をしばらく表示すると画像内のテキストを認識し、そのまま選択・コピー・調べることができます。オフにしても「画像内のテキストをすべてコピー」は使えます。";
+"set.liveTextNote" = "写真を開くとすぐに画像内のテキストを認識し、そのまま選択・コピー・調べることができます。オフにしても「画像内のテキストをすべてコピー」は使えます。";
 
 /* 按内容查找（Pro） */
 "menu.searchContent" = "内容で検索…";
@@ -1460,3 +1463,11 @@ Return  表示中の画像を名称変更
 "dp.never" = "今後表示しない";
 "dp.close" = "閉じる";
 "dp.done" = "今後は写真をダブルクリックすると Flipic で開きます";
+"set.ocr.title" = "より正確な文字認識（スクリーンショット、書類、表）";
+"set.ocr.note" = "約 13 MB の認識モデルをダウンロードすると、スクリーンショット、書類、表の文字をコピーするときの精度が大きく上がり、表はそのまま表計算アプリに貼り付けられます。写真はこれまでどおりシステムの認識を使います。すべてこの Mac 上で処理され、画像はアップロードされません。";
+"set.ocr.download" = "ダウンロード";
+"set.ocr.notInstalled" = "未ダウンロード（約 %d MB）";
+"set.ocr.deleteConfirm" = "ダウンロードした文字認識モデルを削除しますか？";
+"set.ocr.deleteInfo" = "「画像内のテキストをすべてコピー」はシステムの認識だけを使う状態に戻ります。必要になったら、もう一度ダウンロードできます。";
+"set.ocr.licenseInfo" = "文字認識モデルは PaddlePaddle の PP-OCRv6 で、Apache License 2.0 に従って使用しています。Flipic は Core ML 形式に変換しただけで、ほかの変更は加えていません。";
+"ocr.copiedTable" = "%d 行のテキストをコピーしました。表はそのまま表計算アプリに貼り付けられます";

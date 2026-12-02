@@ -1,6 +1,6 @@
 import AppKit
 
-/// `Flipic --keyclosetest <工作文件夹>`：⌘W、⌃Z、⌘Z 落下后窗口去哪了。
+/// `Flipic --keyclosetest <工作文件夹>`：⌘W、⌃Z、⌘Z 落下后窗口去哪了；⌘W 四种组合（照片/文件夹 × escCloses 开/关）逐一对预期。
 /// 分别模拟从访达打开单张照片、打开整个文件夹两种情况，按键走菜单快捷键（⌘ 组合）或窗口（其余）这条真实分发路径，
 /// 每步打印看图窗口个数、是否显示开始页、当前照片、进程是否还在。最后一行 KEYCLOSE summary
 extension AppDelegate {
@@ -50,32 +50,111 @@ extension AppDelegate {
         var t = 0.0
         func at(_ dt: Double, _ f: @escaping () -> Void) { t += dt; steps.append((t, f)) }
 
-        // 1. 从访达打开单张
+        // 1. 从访达打开单张，按 ⌃Z、⌘Z（不受 escCloses 影响，只跑一遍）
         at(0.2) { self.application(NSApp, open: [a]) }
         at(1.5) { state("1 opened file from Finder") }
-        at(0.1) { key("w", 13, .command) }
-        at(1.0) { state("1a after ⌘W") }
-        at(0.1) { closeAll() }
-        // 2. 从访达打开单张，按 ⌃Z
-        at(0.5) { self.application(NSApp, open: [a]) }
-        at(1.5) { state("2 opened file from Finder") }
         at(0.1) { key("\u{1A}", 6, .control) }
-        at(1.0) { state("2a after ⌃Z") }
+        at(1.0) { state("1a after ⌃Z") }
         at(0.1) { key("z", 6, .command) }
-        at(1.0) { state("2b after ⌘Z") }
+        at(1.0) { state("1b after ⌘Z") }
         at(0.1) { closeAll() }
-        // 3. 打开整个文件夹
-        at(0.5) { self.application(NSApp, open: [root]) }
-        at(1.5) { state("3 opened folder") }
-        at(0.1) { key("\u{1A}", 6, .control) }
-        at(1.0) { state("3a after ⌃Z") }
-        at(0.1) { key("w", 13, .command) }
-        at(1.0) { state("3b after ⌘W") }
-        at(0.1) { key("w", 13, .command) }
-        at(1.0) { state("3c after second ⌘W") }
+
+        // 2. ⌘W：{打开照片, 打开文件夹} × {escCloses 开, 关}。预期：
+        //    照片+开 → 一下关窗口；照片+关 → 先回开始页，再按一次才关；文件夹 → 不管设置，先回开始页，再按一次才关
+        let originalEscCloses = ViewerViewController.escCloses
+        let originalHintShown = UserDefaults.standard.object(forKey: "cmdWHintShown")
+        UserDefaults.standard.removeObject(forKey: "cmdWHintShown")
+        ViewerViewController.debugCmdWHintCount = 0
+        func hints() -> Int { ViewerViewController.debugCmdWHintCount }
+        var hintBefore = 0
+        var checks = 0, failures = 0
+        func verdict(_ name: String, _ expected: String, _ actual: String) {
+            checks += 1
+            let ok = expected == actual
+            if !ok { failures += 1 }
+            print("KEYCLOSE case \(name): expected=\(expected) actual=\(actual) \(ok ? "PASS" : "FAIL")")
+        }
+        func snapshot() -> String {
+            let v = viewers()
+            return v.isEmpty ? "closed" : (v[0].emptyState.isHidden ? "photo" : "startpage")
+        }
+        for (openFolder, escOn) in [(false, true), (false, false), (true, true), (true, false)] {
+            let name = "\(openFolder ? "folder" : "photo")+escCloses=\(escOn ? "on" : "off")"
+            let first = (!openFolder && escOn) ? "closed" : "startpage"
+            at(0.5) {
+                ViewerViewController.escCloses = escOn
+                self.application(NSApp, open: [openFolder ? root : a])
+            }
+            at(1.5) { state("\(name) opened") }
+            at(0.1) { hintBefore = hints(); key("w", 13, .command) }
+            at(1.0) {
+                verdict("\(name) first ⌘W", first, snapshot())
+                // 提示只在「照片 + 关」的第一次 ⌘W 出现
+                verdict("\(name) hint shown", (!openFolder && !escOn) ? "1" : "0", "\(hints() - hintBefore)")
+            }
+            if first != "closed" {
+                at(0.1) { key("w", 13, .command) }
+                at(1.0) { verdict("\(name) second ⌘W", "closed", snapshot()) }
+            }
+            at(0.1) { closeAll() }
+        }
+        // (b) 提示已经出现过：新窗口再来一遍照片 + 关，不再出现
+        at(0.5) { ViewerViewController.escCloses = false; self.application(NSApp, open: [a]) }
+        at(1.5) { hintBefore = hints(); key("w", 13, .command) }
+        at(1.0) {
+            verdict("repeat photo+off first ⌘W", "startpage", snapshot())
+            verdict("repeat photo+off hint not shown again", "0", "\(hints() - hintBefore)")
+            verdict("cmdWHintShown persisted", "true", "\(UserDefaults.standard.bool(forKey: "cmdWHintShown"))")
+        }
+        at(0.1) { closeAll() }
+        // (c) 打开了 escCloses：即使从没提示过也不出现，标记也不被写入
         at(0.5) {
-            print("KEYCLOSE summary done keepRunning=\(AppDelegate.keepRunning)")
-            exit(0)
+            UserDefaults.standard.removeObject(forKey: "cmdWHintShown")
+            ViewerViewController.escCloses = true
+            hintBefore = hints()
+            self.application(NSApp, open: [a])
+        }
+        at(1.5) { key("w", 13, .command) }
+        at(1.0) {
+            verdict("photo+on never hints", "0", "\(hints() - hintBefore)")
+            verdict("photo+on leaves flag unset", "false", "\(UserDefaults.standard.bool(forKey: "cmdWHintShown"))")
+        }
+        at(0.1) { closeAll() }
+        // 截图：开始页上提示可见（重置标记后再来一遍）
+        at(0.5) {
+            UserDefaults.standard.removeObject(forKey: "cmdWHintShown")
+            ViewerViewController.escCloses = false
+            hintBefore = hints()
+            self.application(NSApp, open: [a])
+        }
+        at(1.5) { key("w", 13, .command) }
+        at(0.6) {
+            verdict("screenshot run: hint shown", "1", "\(hints() - hintBefore)")
+            if let v = viewers().first {
+                verdict("hint text on start page", L10n.t("msg.cmdWHint", "想按 ⌘W 直接关掉窗口？可以在设置里打开「按 Esc 或 ⌘W 关闭窗口」。"), v.debugLastFlash)
+                v.debugCapture(to: "\(outDir)/start-hint.png")
+            }
+        }
+        at(0.1) { closeAll() }
+        // 设置 › 看图 截图（按当前界面语言命名）
+        at(0.3) {
+            let lang = Bundle.main.preferredLocalizations.first.map { $0.hasPrefix("zh") ? "zh" : $0 } ?? "x"
+            let settings = SettingsWindowController.shared
+            settings.show(.viewing)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
+                if let w = settings.window,
+                   let img = CGWindowListCreateImage(.null, [.optionIncludingWindow], CGWindowID(w.windowNumber), [.bestResolution, .boundsIgnoreFraming]),
+                   let dest = CGImageDestinationCreateWithURL(URL(fileURLWithPath: "\(outDir)/settings-\(lang).png") as CFURL, "public.png" as CFString, 1, nil) {
+                    CGImageDestinationAddImage(dest, img, nil); CGImageDestinationFinalize(dest)
+                    print("KEYCLOSE settings screenshot settings-\(lang).png")
+                }
+            }
+        }
+        at(1.5) {
+            ViewerViewController.escCloses = originalEscCloses
+            if let o = originalHintShown { UserDefaults.standard.set(o, forKey: "cmdWHintShown") } else { UserDefaults.standard.removeObject(forKey: "cmdWHintShown") }
+            print("KEYCLOSE summary checks=\(checks) failures=\(failures) \(failures == 0 ? "PASS" : "FAIL") keepRunning=\(AppDelegate.keepRunning)")
+            exit(failures == 0 ? 0 : 1)
         }
         for (dt, f) in steps { DispatchQueue.main.asyncAfter(deadline: .now() + dt, execute: f) }
     }

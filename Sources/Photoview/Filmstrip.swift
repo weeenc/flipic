@@ -24,6 +24,11 @@ final class FilmstripView: NSScrollView {
         }
         set { UserDefaults.standard.set(Double(newValue), forKey: "thumbSize") }
     }
+    /// 设置里选了「关」：看图窗口默认不显示缩略图栏（按 T 仍可临时打开）
+    static var isOff: Bool {
+        get { UserDefaults.standard.bool(forKey: "filmstripOff") }
+        set { UserDefaults.standard.set(newValue, forKey: "filmstripOff") }
+    }
     static var stripHeight: CGFloat { thumbSize + 12 }
     /// 解码缩略图用的像素尺寸：Retina 两倍，最少 128
     static var thumbPixel: CGFloat { max(128, thumbSize * 2) }
@@ -37,7 +42,7 @@ final class FilmstripView: NSScrollView {
     init() {
         super.init(frame: .zero)
 
-        let layout = NSCollectionViewFlowLayout()
+        let layout = FilmstripFlowLayout()
         layout.scrollDirection = .horizontal
         layout.itemSize = NSSize(width: Self.thumbSize, height: Self.thumbSize)
         layout.minimumLineSpacing = 8
@@ -486,5 +491,20 @@ final class TagDotsView: NSView {
             c.color.setFill()
             NSBezierPath(ovalIn: r).fill()
         }
+    }
+}
+
+
+/// 缩略图栏收起时高度是 0，流式布局会因「格子高度必须小于集合视图高度」报警告。
+/// 栏矮于格子加上下边距时，布局用的格子高度压到放得下的值（收起时不可见，展开后恢复原尺寸），可见效果不变
+final class FilmstripFlowLayout: NSCollectionViewFlowLayout {
+    override var itemSize: NSSize {
+        get {
+            let real = super.itemSize
+            guard let cv = collectionView else { return real }
+            let room = cv.bounds.height - sectionInset.top - sectionInset.bottom
+            return room < real.height ? NSSize(width: real.width, height: max(1, room - 0.5)) : real
+        }
+        set { super.itemSize = newValue }
     }
 }

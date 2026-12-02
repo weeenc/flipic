@@ -76,7 +76,7 @@ final class SettingsWindowController: NSWindowController {
         try? FileManager.default.createDirectory(atPath: outDir, withIntermediateDirectories: true)
         showWindow(nil)
         for (i, p) in root.panes.enumerated() {
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.6 + Double(i) * 0.8) { [self] in
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.6 + Double(i) * 1.5) { [self] in
                 root.select(i)
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [self] in
                     guard let w = window, let img = CGWindowListCreateImage(.null, [.optionIncludingWindow], CGWindowID(w.windowNumber),
@@ -85,10 +85,22 @@ final class SettingsWindowController: NSWindowController {
                                                                      "public.png" as CFString, 1, nil) else { return }
                     CGImageDestinationAddImage(dest, img, nil)
                     CGImageDestinationFinalize(dest)
+                    NSLog("SETPANES %@ window=%.0fx%.0f", "\(p.id)", w.frame.width, w.frame.height)
+                    // 滚动页再滚到底截一张
+                    if root.debugScrollToBottom() {
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+                            guard let img2 = CGWindowListCreateImage(.null, [.optionIncludingWindow], CGWindowID(w.windowNumber),
+                                                                     [.bestResolution, .boundsIgnoreFraming]),
+                                  let d2 = CGImageDestinationCreateWithURL(URL(fileURLWithPath: "\(outDir)/\(i)-\(p.id)-bottom.png") as CFURL,
+                                                                           "public.png" as CFString, 1, nil) else { return }
+                            CGImageDestinationAddImage(d2, img2, nil)
+                            CGImageDestinationFinalize(d2)
+                        }
+                    }
                 }
             }
         }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5 + Double(root.panes.count) * 0.8) { NSApp.terminate(nil) }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2.0 + Double(root.panes.count) * 1.5) { NSApp.terminate(nil) }
     }
 
     /// --settingstabtest <输出文件夹>：选中鼠标页截图，并量每个分页按钮里图标和标题的位置
@@ -359,6 +371,14 @@ private final class SettingsRoot: NSViewController {
         return lines.joined(separator: "\n")
     }
 
+    /// 测试用：当前页是滚动视图就滚到底，返回是否滚动页
+    func debugScrollToBottom() -> Bool {
+        guard let scroll = current as? NSScrollView, let doc = scroll.documentView else { return false }
+        scroll.contentView.scroll(to: NSPoint(x: 0, y: max(0, doc.frame.height - scroll.contentView.bounds.height)))
+        scroll.reflectScrolledClipView(scroll.contentView)
+        return true
+    }
+
     @objc private func tabClicked(_ sender: NSButton) { select(sender.tag) }
 
     func select(_ index: Int) {
@@ -371,7 +391,10 @@ private final class SettingsRoot: NSViewController {
         pv.translatesAutoresizingMaskIntoConstraints = false
         (pane as? SettingsPane)?.reload()
         // 页面比屏幕高（13 寸屏上的 Pro 页）就放进滚动视图，窗口最高到屏幕可用高度
-        let maxHeight = ((view.window?.screen ?? NSScreen.main)?.visibleFrame.height ?? 800) - 150
+        var visibleHeight = (view.window?.screen ?? NSScreen.main)?.visibleFrame.height ?? 800
+        // 测试用：模拟小屏（13 寸 Air 可用高度约 800）
+        if let h = ProcessInfo.processInfo.environment["FLIPIC_SETTINGS_VISIBLE_H"].flatMap(Double.init) { visibleHeight = CGFloat(h) }
+        let maxHeight = visibleHeight - 150
         // 按窗口宽度量高度，不限宽时文字排成一长行，量出来偏矮
         let widthPin = pv.widthAnchor.constraint(equalToConstant: 600)
         widthPin.isActive = true
@@ -866,7 +889,7 @@ private final class ViewingSettingsPane: NSViewController, SettingsPane {
     private let thumbPopup = NSPopUpButton()
     private let slideFade = NSButton(checkboxWithTitle: L10n.t("set.slideFade", "切换时渐变"), target: nil, action: nil)
     private let fadePopup = NSPopUpButton()
-    private let escCloses = NSButton(checkboxWithTitle: L10n.t("menu.escCloses", "按 Esc 关闭窗口"), target: nil, action: nil)
+    private let escCloses = NSButton(checkboxWithTitle: L10n.t("set.escCloses", "按 Esc 或 ⌘W 关闭窗口"), target: nil, action: nil)
     private let hdr = NSButton(checkboxWithTitle: L10n.t("set.hdrCheck", "显示 HDR 照片的高光"), target: nil, action: nil)
     private let hdrNote = note("")
     private let extCacheCheck = NSButton(checkboxWithTitle: L10n.t("set.extCacheCheck", "外接硬盘照片缓存到本机 SSD（翻图更快）"), target: nil, action: nil)
@@ -889,6 +912,7 @@ private final class ViewingSettingsPane: NSViewController, SettingsPane {
     private let recentsCheck = NSButton(checkboxWithTitle: L10n.t("set.recentsCheck", "记录并显示最近打开的文件夹"), target: nil, action: nil)
     private let transparencyCheck = NSButton(checkboxWithTitle: L10n.t("set.transparencyGrid", "透明的地方显示棋盘格"), target: nil, action: nil)
     private let liveText = NSButton(checkboxWithTitle: L10n.t("set.liveText", "自动识别图中文字"), target: nil, action: nil)
+    private let ocrRow = OCRModelRow()
     private let rotSavePopup = NSPopUpButton()
     private let rotRemind = WrapCheckbox(title: L10n.t("set.rotRemind", "翻到别的照片时，提醒没保存的修改"))
     private let autoTranslate = WrapCheckbox(title: L10n.t("set.autoTranslate", "自动翻译照片说明"))
@@ -912,6 +936,8 @@ private final class ViewingSettingsPane: NSViewController, SettingsPane {
             fadePopup.lastItem?.representedObject = d
         }
         let thumbNames = [L10n.t("set.thumbSmall", "小"), L10n.t("set.thumbMedium", "中"), L10n.t("set.thumbLarge", "大"), L10n.t("set.thumbXL", "特大")]
+        thumbPopup.addItem(withTitle: L10n.t("set.thumbOff", "关"))
+        thumbPopup.lastItem?.tag = 0
         for (name, size) in zip(thumbNames, FilmstripView.thumbSizes) {
             thumbPopup.addItem(withTitle: name)
             thumbPopup.lastItem?.tag = Int(size)
@@ -985,6 +1011,7 @@ private final class ViewingSettingsPane: NSViewController, SettingsPane {
             spacerRow(fileNameRow),
             [label(L10n.t("set.backdrop", "背景：")), backdropRow],
             [label(L10n.t("set.thumbs", "缩略图：")), thumbPopup],
+            spacerRow(note(L10n.t("set.thumbsNote", "关掉后看图窗口底部不显示缩略图栏，按 T 可以临时打开。"))),
             [label(L10n.t("set.rotSave", "保存修改：")), rotRow],
             spacerRow(note(L10n.t("set.rotSaveNote", "选「每次询问」时，旋转（R / L）、裁剪和拉直（⇧R）先只改显示，按 ⌘⌥S 或底部的「保存…」才写进文件；选覆盖原图或另存一份，改完会自动保存。裁剪过的照片不会不问就覆盖原图，保存时仍会问一次。RAW 转 90° 是无损的，裁剪或拉直过的 RAW 只能另存成 JPEG。"))),
             [label(L10n.t("set.recents", "最近打开：")), recentsCheck],
@@ -993,8 +1020,8 @@ private final class ViewingSettingsPane: NSViewController, SettingsPane {
             spacerRow(hdrNote),
             [label(L10n.t("set.extCache", "外接盘加速：")), extCacheBox],
             spacerRow(note(L10n.t("set.extCacheNote", "把外接硬盘、存储卡、网络盘上的预览图与缩略图缓存到 Mac 内置 SSD（上限 500 MB，自动清理最旧的）。再次打开或重插同一块硬盘时翻图接近本地速度；原图改过会自动更新，放大到 100% 仍读原图。"))),
-            [label(L10n.t("set.esc", "Esc 键：")), escCloses],
-            spacerRow(note(L10n.t("set.escNote", "适应窗口时按 Esc 直接关闭，放大时先恢复。配合访达的 ⌘↓ 打开，可以当快速查看用。"))),
+            [label(L10n.t("set.esc", "Esc / ⌘W：")), escCloses],
+            spacerRow(note(L10n.t("set.escNote", "从访达打开照片时，按一下就关掉窗口，像快速查看一样；放大时 Esc 先恢复到适应窗口。打开的是文件夹时，⌘W 先回到开始页，方便换文件夹。"))),
             [label(L10n.t("set.slideInterval", "幻灯片间隔：")), intervalPopup],
             [label(L10n.t("set.slideFadeLabel", "幻灯片渐变：")), slideFadeRow],
         ]
@@ -1013,13 +1040,21 @@ private final class ViewingSettingsPane: NSViewController, SettingsPane {
             [label(L10n.t("set.infoMapLabel", "位置地图：")), infoMapCheck],
             spacerRow(note(L10n.t("set.infoMapNote", "地图来自 Apple 地图，和系统「地图」App 一样需要联网加载这一带的地图。关闭时，信息面板里只显示一个「显示地图」按钮，点了才加载。没有位置信息的照片不会加载地图。"))),
         ], at: rows.firstIndex { ($0.first as? NSTextField)?.stringValue == L10n.t("set.recents", "最近打开：") } ?? rows.count)
-        // 系统不支持实况文本时整行不出现
+        // 系统不支持实况文本时这行不出现；更准的文字识别（下载模型）只要「复制图中全部文字」能用就有
+        var textRows: [[NSView]] = []
         if TextRecognition.liveTextSupported {
-            rows.insert(contentsOf: [
+            textRows += [
                 [label(L10n.t("set.text", "文字：")), liveText],
-                spacerRow(note(L10n.t("set.liveTextNote", "在一张照片上停留片刻后识别图中文字，可以直接选中、复制、查询。关掉后，「复制图中全部文字」仍可使用。"))),
-            ], at: rows.firstIndex { $0.first is NSTextField && ($0.first as? NSTextField)?.stringValue == L10n.t("set.esc", "Esc 键：") } ?? rows.count)
+                spacerRow(note(L10n.t("set.liveTextNote", "打开照片就识别图中文字，可以直接选中、复制、查询。关掉后，「复制图中全部文字」仍可使用。"))),
+            ]
         }
+        if OCRModel.isSupported && TextRecognition.isAvailable {
+            textRows += [
+                TextRecognition.liveTextSupported ? spacerRow(ocrRow) : [label(L10n.t("set.text", "文字：")), ocrRow],
+                spacerRow(note(L10n.t("set.ocr.note", "下载一个约 12 MB 的识别模型后，复制截图、文档、表格里的文字会准很多，表格可以直接粘贴到表格软件。照片照旧用系统识别。全部在本机完成，不上传图片。"))),
+            ]
+        }
+        rows.insert(contentsOf: textRows, at: rows.firstIndex { $0.first is NSTextField && ($0.first as? NSTextField)?.stringValue == L10n.t("set.esc", "Esc / ⌘W：") } ?? rows.count)
         let g = grid(rows)
         // 说明行紧贴上一行
         for (i, r) in rows.enumerated() where r.first === NSGridCell.emptyContentView && i > 0 && !(r.last is NSStackView) {
@@ -1044,7 +1079,7 @@ private final class ViewingSettingsPane: NSViewController, SettingsPane {
         backdropPopup.selectItem(withTag: ZoomableImageView.backdropStyle.rawValue)
         transparencyCheck.state = ZoomableImageView.showsTransparencyGrid ? .on : .off
         recentsCheck.state = Recents.enabled ? .on : .off
-        thumbPopup.selectItem(withTag: Int(FilmstripView.thumbSize))
+        thumbPopup.selectItem(withTag: FilmstripView.isOff ? 0 : Int(FilmstripView.thumbSize))
         slideFade.state = ViewerViewController.slideshowFade ? .on : .off
         let hdrOK = ImageLoader.hdrSupported
         hdr.state = ImageLoader.hdrEnabled && hdrOK ? .on : .off
@@ -1150,7 +1185,13 @@ private final class ViewingSettingsPane: NSViewController, SettingsPane {
     }
 
     @objc private func thumbSizeChanged() {
-        FilmstripView.thumbSize = CGFloat(thumbPopup.selectedTag())
+        let tag = thumbPopup.selectedTag()
+        if tag == 0 {
+            FilmstripView.isOff = true
+        } else {
+            FilmstripView.isOff = false
+            FilmstripView.thumbSize = CGFloat(tag)
+        }
         SettingsWindowController.notify("thumbs")
     }
 

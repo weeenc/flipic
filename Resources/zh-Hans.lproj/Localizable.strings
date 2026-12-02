@@ -233,9 +233,10 @@ Esc  先关掉右上角的照片信息
 
 
 /* Esc 关闭 */
-"menu.escCloses" = "按 Esc 关闭窗口";
+"set.escCloses" = "按 Esc 或 ⌘W 关闭窗口";
 "msg.escClosesOn" = "适应窗口时按 Esc 关闭 Flipic";
 "msg.escClosesOff" = "Esc 不再关闭窗口";
+"msg.cmdWHint" = "想按 ⌘W 直接关掉窗口？可以在设置里打开「按 Esc 或 ⌘W 关闭窗口」。";
 
 /* 设置窗口、自定义快捷键 */
 "menu.settings" = "设置…";
@@ -245,8 +246,8 @@ Esc  先关掉右上角的照片信息
 "set.sort" = "排序方式：";
 "set.paging" = "翻页：";
 "set.slideInterval" = "幻灯片间隔：";
-"set.esc" = "Esc 键：";
-"set.escNote" = "适应窗口时按 Esc 直接关闭，放大时先恢复。配合访达的 ⌘↓ 打开，可以当快速查看用。";
+"set.esc" = "Esc / ⌘W：";
+"set.escNote" = "从访达打开照片时，按一下就关掉窗口，像快速查看一样；放大时 Esc 先恢复到适应窗口。打开的是文件夹时，⌘W 先回到开始页，方便换文件夹。";
 "set.editor" = "后期软件：";
 "set.editorNote" = "「在后期软件中编辑」用它打开当前照片，同名 RAW 也在时打开 RAW。";
 "set.editorNone" = "未设置";
@@ -323,6 +324,8 @@ Esc  先关掉右上角的照片信息
 "set.thumbMedium" = "中";
 "set.thumbLarge" = "大";
 "set.thumbXL" = "特大";
+"set.thumbOff" = "关";
+"set.thumbsNote" = "关掉后看图窗口底部不显示缩略图栏，按 T 可以临时打开。";
 "exif.depth" = "色深";
 "exif.bits" = "%d 位";
 "exif.location" = "拍摄地点";
@@ -666,7 +669,7 @@ Esc  先关掉右上角的照片信息
 "ocr.copied" = "已复制 %d 行文字";
 "set.text" = "文字：";
 "set.liveText" = "自动识别图中文字";
-"set.liveTextNote" = "在一张照片上停留片刻后识别图中文字，可以直接选中、复制、查询。关掉后，「复制图中全部文字」仍可使用。";
+"set.liveTextNote" = "打开照片就识别图中文字，可以直接选中、复制、查询。关掉后，「复制图中全部文字」仍可使用。";
 
 /* 按内容查找（Pro） */
 "menu.searchContent" = "按内容查找…";
@@ -1477,3 +1480,11 @@ Esc  先关掉右上角的照片信息
 "dp.never" = "不再提示";
 "dp.close" = "关闭";
 "dp.done" = "以后双击照片都会用 Flipic 打开";
+"set.ocr.title" = "更准的文字识别（截图、文档、表格）";
+"set.ocr.note" = "下载一个约 13 MB 的识别模型后，复制截图、文档、表格里的文字会准很多，表格可以直接粘贴到表格软件。照片照旧用系统识别。全部在本机完成，不上传图片。";
+"set.ocr.download" = "下载";
+"set.ocr.notInstalled" = "未下载，约 %d MB";
+"set.ocr.deleteConfirm" = "删除下载的文字识别模型？";
+"set.ocr.deleteInfo" = "「复制图中全部文字」会回到只用系统自带的识别。之后想用再下载一次。";
+"set.ocr.licenseInfo" = "文字识别模型来自 PaddlePaddle 的 PP-OCRv6，按 Apache License 2.0 使用。Flipic 把它转换成了 Core ML 格式，没有做其他改动。";
+"ocr.copiedTable" = "已复制 %d 行文字，表格可以直接粘贴到表格软件";

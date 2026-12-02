@@ -233,9 +233,10 @@ Drop a folder or image to open";
 
 
 /* Esc 关闭 */
-"menu.escCloses" = "Esc Closes Window";
+"set.escCloses" = "Close the window with Esc or ⌘W";
 "msg.escClosesOn" = "Esc now closes Flipic when the photo fits the window";
 "msg.escClosesOff" = "Esc no longer closes the window";
+"msg.cmdWHint" = "Want ⌘W to close the window right away? Turn on “Close the window with Esc or ⌘W” in Settings.";
 
 /* 设置窗口、自定义快捷键 */
 "menu.settings" = "Settings…";
@@ -245,8 +246,8 @@ Drop a folder or image to open";
 "set.sort" = "Sort by:";
 "set.paging" = "Paging:";
 "set.slideInterval" = "Slideshow interval:";
-"set.esc" = "Esc key:";
-"set.escNote" = "When the photo fits the window, Esc closes it; when zoomed in, Esc fits first. Open photos from Finder with ⌘↓ and it works like Quick Look.";
+"set.esc" = "Esc / ⌘W:";
+"set.escNote" = "When you open a photo from Finder, one press closes the window, like Quick Look. When zoomed in, Esc fits the photo first. When you open a folder, ⌘W goes back to the start page first so you can switch folders.";
 "set.editor" = "Photo editor:";
 "set.editorNote" = "Edit in Photo Editor opens the current photo here. If a RAW file with the same name exists, the RAW is opened.";
 "set.editorNone" = "Not set";
@@ -323,6 +324,8 @@ Drop a folder or image to open";
 "set.thumbMedium" = "Medium";
 "set.thumbLarge" = "Large";
 "set.thumbXL" = "Extra Large";
+"set.thumbOff" = "Off";
+"set.thumbsNote" = "When off, the viewer window does not show the thumbnail strip at the bottom. Press T to show it temporarily.";
 "exif.depth" = "Color depth";
 "exif.bits" = "%d-bit";
 "exif.location" = "Location";
@@ -666,7 +669,7 @@ Drop a folder or image to open";
 "ocr.copied" = "Copied %d lines of text";
 "set.text" = "Text:";
 "set.liveText" = "Recognize text in photos automatically";
-"set.liveTextNote" = "After a short pause on a photo, its text is recognized and can be selected, copied and looked up directly. When off, “Copy All Text in Image” still works.";
+"set.liveTextNote" = "Text in a photo is recognized as soon as it opens and can be selected, copied and looked up directly. When off, “Copy All Text in Image” still works.";
 
 /* 按内容查找（Pro） */
 "menu.searchContent" = "Find by Content…";
@@ -1472,3 +1475,11 @@ Drop a folder or image to open";
 "dp.never" = "Don’t Ask Again";
 "dp.close" = "Close";
 "dp.done" = "Photos will now open in Flipic when you double-click them";
+"set.ocr.title" = "More accurate text recognition (screenshots, documents, tables)";
+"set.ocr.note" = "After you download a recognition model of about 13 MB, copying text from screenshots, documents and tables becomes much more accurate, and tables paste straight into spreadsheet apps. Photos still use the system recognition. Everything runs on this Mac; no image is uploaded.";
+"set.ocr.download" = "Download";
+"set.ocr.notInstalled" = "Not downloaded, about %d MB";
+"set.ocr.deleteConfirm" = "Delete the downloaded text recognition model?";
+"set.ocr.deleteInfo" = "“Copy All Text in Image” goes back to using only the system recognition. Download it again whenever you want it.";
+"set.ocr.licenseInfo" = "The text recognition model is PP-OCRv6 by PaddlePaddle, used under the Apache License 2.0. Flipic converted it to Core ML and changed nothing else.";
+"ocr.copiedTable" = "Copied %d lines of text. The table pastes straight into spreadsheet apps";

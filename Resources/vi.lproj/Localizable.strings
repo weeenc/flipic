@@ -221,9 +221,10 @@ Kéo thư mục hoặc ảnh vào để mở";
 
 
 /* Esc 关闭 */
-"menu.escCloses" = "Esc đóng cửa sổ";
+"set.escCloses" = "Đóng cửa sổ bằng Esc hoặc ⌘W";
 "msg.escClosesOn" = "Esc sẽ đóng Flipic khi ảnh vừa cửa sổ";
 "msg.escClosesOff" = "Esc không còn đóng cửa sổ";
+"msg.cmdWHint" = "Muốn ⌘W đóng cửa sổ ngay? Hãy bật “Đóng cửa sổ bằng Esc hoặc ⌘W” trong Cài đặt.";
 
 /* 设置窗口、自定义快捷键 */
 "menu.settings" = "Cài đặt…";
@@ -233,8 +234,8 @@ Kéo thư mục hoặc ảnh vào để mở";
 "set.sort" = "Sắp xếp theo:";
 "set.paging" = "Chuyển ảnh:";
 "set.slideInterval" = "Khoảng thời gian trình chiếu:";
-"set.esc" = "Phím Esc:";
-"set.escNote" = "Khi ảnh vừa cửa sổ, Esc đóng cửa sổ; khi đang phóng to, Esc đưa về vừa cửa sổ trước. Mở ảnh từ Finder bằng ⌘↓ thì dùng như Xem nhanh.";
+"set.esc" = "Esc / ⌘W:";
+"set.escNote" = "Khi mở ảnh từ Finder, nhấn một lần là đóng cửa sổ, như Xem nhanh. Khi đang phóng to, Esc đưa ảnh về vừa cửa sổ trước. Khi mở một thư mục, ⌘W quay về trang bắt đầu trước để bạn đổi thư mục.";
 "set.editor" = "Ứng dụng chỉnh ảnh:";
 "set.editorNote" = "\"Sửa trong ứng dụng chỉnh ảnh\" mở ảnh hiện tại bằng ứng dụng này. Nếu có tệp RAW cùng tên thì mở RAW.";
 "set.editorNone" = "Chưa chọn";
@@ -311,6 +312,8 @@ Kéo thư mục hoặc ảnh vào để mở";
 "set.thumbMedium" = "Vừa";
 "set.thumbLarge" = "Lớn";
 "set.thumbXL" = "Rất lớn";
+"set.thumbOff" = "Tắt";
+"set.thumbsNote" = "Khi tắt, cửa sổ xem không hiển thị thanh ảnh thu nhỏ ở dưới cùng. Nhấn T để mở tạm thời.";
 "exif.depth" = "Độ sâu màu";
 "exif.bits" = "%d bit";
 "exif.location" = "Vị trí chụp";
@@ -654,7 +657,7 @@ Kéo thư mục hoặc ảnh vào để mở";
 "ocr.copied" = "Đã sao chép %d dòng văn bản";
 "set.text" = "Văn bản:";
 "set.liveText" = "Tự động nhận dạng văn bản trong ảnh";
-"set.liveTextNote" = "Khi dừng lại ở một ảnh trong giây lát, văn bản trong ảnh sẽ được nhận dạng để có thể chọn, sao chép và tra cứu ngay. Khi tắt, “Sao chép toàn bộ văn bản trong ảnh” vẫn dùng được.";
+"set.liveTextNote" = "Văn bản trong ảnh được nhận dạng ngay khi mở ảnh để có thể chọn, sao chép và tra cứu ngay. Khi tắt, “Sao chép toàn bộ văn bản trong ảnh” vẫn dùng được.";
 
 /* 按内容查找（Pro） */
 "menu.searchContent" = "Tìm theo nội dung…";
@@ -1460,3 +1463,11 @@ Kéo thư mục hoặc ảnh vào để mở";
 "dp.never" = "Không hỏi lại";
 "dp.close" = "Đóng";
 "dp.done" = "Từ giờ bấm đúp vào ảnh sẽ mở bằng Flipic";
+"set.ocr.title" = "Nhận dạng văn bản chính xác hơn (ảnh chụp màn hình, tài liệu, bảng)";
+"set.ocr.note" = "Sau khi tải mô hình nhận dạng khoảng 13 MB, văn bản sao chép từ ảnh chụp màn hình, tài liệu và bảng sẽ chính xác hơn nhiều, và bảng có thể dán thẳng vào ứng dụng bảng tính. Ảnh chụp vẫn dùng nhận dạng của hệ thống. Mọi thứ chạy ngay trên máy Mac này, không có ảnh nào được tải lên.";
+"set.ocr.download" = "Tải xuống";
+"set.ocr.notInstalled" = "Chưa tải, khoảng %d MB";
+"set.ocr.deleteConfirm" = "Xóa mô hình nhận dạng văn bản đã tải?";
+"set.ocr.deleteInfo" = "“Sao chép toàn bộ văn bản trong ảnh” sẽ quay lại chỉ dùng nhận dạng của hệ thống. Bạn có thể tải lại bất cứ lúc nào.";
+"set.ocr.licenseInfo" = "Mô hình nhận dạng văn bản là PP-OCRv6 của PaddlePaddle, dùng theo giấy phép Apache 2.0. Flipic chỉ chuyển nó sang định dạng Core ML, không thay đổi gì khác.";
+"ocr.copiedTable" = "Đã sao chép %d dòng văn bản. Bảng có thể dán thẳng vào ứng dụng bảng tính";

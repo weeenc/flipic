@@ -775,6 +775,28 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 self?.windowController?.open(URL(fileURLWithPath: folder))
                 DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self] in self?.windowController?.runThumbTest(outDir: outDir) }
             }
+        } else if let i = CommandLine.arguments.firstIndex(of: "--thumboffsttest"), i + 2 < CommandLine.arguments.count {
+            // --thumboffsttest <输出目录> <文件夹>：设置里缩略图选「关」：已开窗口和新窗口都收起，T 临时打开，改回大小后放回；最后一行 THUMBOFF checks=N failures=M
+            let folder = CommandLine.arguments[i + 2]
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { [weak self] in
+                self?.windowController?.open(URL(fileURLWithPath: folder))
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self] in
+                    let outDir = CommandLine.arguments[i + 1]
+                    guard let self, let vc = self.windowController?.contentViewController as? ViewerViewController else { NSLog("THUMBOFF no viewer"); NSApp.terminate(nil); return }
+                    var checks = 0, failures = 0
+                    vc.debugFilmstripOffTest(outDir: outDir, report: { name, ok in
+                        checks += 1; if !ok { failures += 1 }
+                        NSLog("THUMBOFF %@ %@", ok ? "PASS" : "FAIL", name)
+                    }, openNew: {
+                        let wc = self.newViewerWindow()
+                        wc.open(URL(fileURLWithPath: folder))
+                        return wc.contentViewController as? ViewerViewController
+                    }, done: {
+                        NSLog("THUMBOFF checks=%d failures=%d", checks, failures)
+                        NSApp.terminate(nil)
+                    })
+                }
+            }
         } else if let i = CommandLine.arguments.firstIndex(of: "--pantest"), i + 1 < CommandLine.arguments.count {
             let folder = CommandLine.arguments[i + 1]
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { [weak self] in
@@ -879,6 +901,27 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 self?.windowController?.open(URL(fileURLWithPath: folder))
                 DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self] in
                     (self?.windowController?.contentViewController as? ViewerViewController)?.runOCRTest(outDir: outDir)
+                }
+            }
+        } else if let i = CommandLine.arguments.firstIndex(of: "--livetextspeedtest"), i + 2 < CommandLine.arguments.count {
+            // --livetextspeedtest <输出目录> <文件夹>：图中文字的速度、缓存、预取、小字准确率；最后一行 LIVETEXTSPEED summary
+            let outDir = CommandLine.arguments[i + 1]
+            let folder = CommandLine.arguments[i + 2]
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { [weak self] in
+                self?.windowController?.open(URL(fileURLWithPath: folder))
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self] in
+                    (self?.windowController?.contentViewController as? ViewerViewController)?.runLiveTextSpeedTest(outDir: outDir)
+                }
+            }
+        } else if let i = CommandLine.arguments.firstIndex(of: "--ocrmodeltest"), i + 2 < CommandLine.arguments.count {
+            // --ocrmodeltest <输出目录> <工作文件夹>：文字识别模型的下载、路由、识别、表格、长图、闲置卸载；最后一行 OCRMODEL summary
+            let outDir = CommandLine.arguments[i + 1]
+            let folder = CommandLine.arguments[i + 2]
+            OCRModelSelfTest.prepare(workDir: folder)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { [weak self] in
+                self?.windowController?.open(URL(fileURLWithPath: folder))
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self] in
+                    (self?.windowController?.contentViewController as? ViewerViewController)?.runOCRModelTest(outDir: outDir, workDir: folder)
                 }
             }
         } else if let i = CommandLine.arguments.firstIndex(of: "--wraptest"), i + 1 < CommandLine.arguments.count {

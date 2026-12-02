@@ -221,9 +221,10 @@ Ordner oder Bild hineinziehen zum Öffnen";
 
 
 /* Esc 关闭 */
-"menu.escCloses" = "Esc schließt das Fenster";
+"set.escCloses" = "Fenster mit Esc oder ⌘W schließen";
 "msg.escClosesOn" = "Esc schließt Flipic jetzt, wenn das Foto eingepasst ist";
 "msg.escClosesOff" = "Esc schließt das Fenster nicht mehr";
+"msg.cmdWHint" = "Soll ⌘W das Fenster sofort schließen? Aktiviere in den Einstellungen „Fenster mit Esc oder ⌘W schließen“.";
 
 /* 设置窗口、自定义快捷键 */
 "menu.settings" = "Einstellungen …";
@@ -233,8 +234,8 @@ Ordner oder Bild hineinziehen zum Öffnen";
 "set.sort" = "Sortieren nach:";
 "set.paging" = "Blättern:";
 "set.slideInterval" = "Diashow-Intervall:";
-"set.esc" = "Esc-Taste:";
-"set.escNote" = "Ist das Foto ans Fenster angepasst, schließt Esc das Fenster; beim Zoomen wird zuerst angepasst. Mit ⌘↓ im Finder geöffnet funktioniert das wie die Übersicht.";
+"set.esc" = "Esc / ⌘W:";
+"set.escNote" = "Wird ein Foto aus dem Finder geöffnet, schließt ein Tastendruck das Fenster, wie bei der Übersicht. Beim Zoomen passt Esc das Foto zuerst an. Bei einem geöffneten Ordner führt ⌘W zuerst zur Startseite, damit du den Ordner wechseln kannst.";
 "set.editor" = "Bildbearbeitung:";
 "set.editorNote" = "„In Bildbearbeitung öffnen“ öffnet das aktuelle Foto in dieser App. Gibt es eine RAW-Datei mit gleichem Namen, wird sie geöffnet.";
 "set.editorNone" = "Nicht festgelegt";
@@ -311,6 +312,8 @@ Ordner oder Bild hineinziehen zum Öffnen";
 "set.thumbMedium" = "Mittel";
 "set.thumbLarge" = "Groß";
 "set.thumbXL" = "Sehr groß";
+"set.thumbOff" = "Aus";
+"set.thumbsNote" = "Wenn ausgeschaltet, zeigt das Anzeigefenster unten keine Miniaturleiste. Mit T lässt sie sich vorübergehend einblenden.";
 "exif.depth" = "Farbtiefe";
 "exif.bits" = "%d Bit";
 "exif.location" = "Aufnahmeort";
@@ -654,7 +657,7 @@ Ordner oder Bild hineinziehen zum Öffnen";
 "ocr.copied" = "%d Textzeilen kopiert";
 "set.text" = "Text:";
 "set.liveText" = "Text in Fotos automatisch erkennen";
-"set.liveTextNote" = "Bleibt ein Foto kurz angezeigt, wird der Text darin erkannt und lässt sich direkt auswählen, kopieren und nachschlagen. Ist dies aus, funktioniert „Gesamten Text im Bild kopieren“ weiterhin.";
+"set.liveTextNote" = "Der Text in einem Foto wird erkannt, sobald es geöffnet ist, und lässt sich direkt auswählen, kopieren und nachschlagen. Ist dies aus, funktioniert „Gesamten Text im Bild kopieren“ weiterhin.";
 
 /* 按内容查找（Pro） */
 "menu.searchContent" = "Nach Inhalt suchen…";
@@ -1460,3 +1463,11 @@ Ordner oder Bild hineinziehen zum Öffnen";
 "dp.never" = "Nicht mehr fragen";
 "dp.close" = "Schließen";
 "dp.done" = "Fotos öffnen sich per Doppelklick ab jetzt in Flipic";
+"set.ocr.title" = "Genauere Texterkennung (Screenshots, Dokumente, Tabellen)";
+"set.ocr.note" = "Nach dem Download eines Erkennungsmodells von etwa 13 MB wird der kopierte Text aus Screenshots, Dokumenten und Tabellen deutlich genauer, und Tabellen lassen sich direkt in Tabellenkalkulationen einfügen. Fotos nutzen weiterhin die Systemerkennung. Alles läuft auf diesem Mac, es werden keine Bilder hochgeladen.";
+"set.ocr.download" = "Laden";
+"set.ocr.notInstalled" = "Nicht geladen, etwa %d MB";
+"set.ocr.deleteConfirm" = "Geladenes Texterkennungsmodell löschen?";
+"set.ocr.deleteInfo" = "„Gesamten Text im Bild kopieren“ nutzt danach wieder nur die Systemerkennung. Du kannst das Modell jederzeit erneut laden.";
+"set.ocr.licenseInfo" = "Das Texterkennungsmodell ist PP-OCRv6 von PaddlePaddle und wird unter der Apache License 2.0 verwendet. Flipic hat es in Core ML umgewandelt und nichts sonst geändert.";
+"ocr.copiedTable" = "%d Textzeilen kopiert. Die Tabelle lässt sich direkt in Tabellenkalkulationen einfügen";

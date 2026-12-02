@@ -182,6 +182,8 @@ final class ViewerViewController: NSViewController {
     private(set) lazy var video = VideoPlayback(imageView: imageView)
     /// 翻到视频时自动收起了缩略图栏
     private var filmstripHiddenForVideo = false
+    /// 上次应用的设置「缩略图：关」，只有它变了才改动当前窗口的缩略图栏显隐
+    private var lastFilmstripOff = false
     var currentIsVideo: Bool { folder.current.map { Video.isVideo($0.url) } ?? false }
     /// 看到有文件不见了，过一会儿再对一次才从列表拿掉
     private var pendingRemovalCheck: DispatchWorkItem?
@@ -191,10 +193,9 @@ final class ViewerViewController: NSViewController {
     private var peekSaved: (frame: NSRect, minSize: NSSize, filmstripHidden: Bool, infoHidden: Bool)?
     /// 清理模式开着时盖在整个看图界面上
     var cleanup: CleanupController?
-    /// 照片上的实况文本（系统支持时才有）；停在一张照片上半秒后才分析，连翻时不分析
+    /// 照片上的实况文本（系统支持时才有）；清晰图一上屏就分析（命中缓存的立刻出），连翻时不分析，翻页方向上的邻近照片在后台预取
     private(set) var liveText: LiveTextController?
     private var liveTextWork: DispatchWorkItem?
-    private var liveTextStepAt: CFAbsoluteTime = 0
     /// 已经开始分析的是第几次换图（generation）：预览换成原图时不再分析一遍
     private var liveTextGen = -1
 
@@ -366,6 +367,7 @@ final class ViewerViewController: NSViewController {
         }
         if TextRecognition.liveTextSupported {
             liveText = LiveTextController(imageView: imageView)
+            liveText?.onReady = { [weak self] in self?.startTextPrefetch() }
             imageView.onImageFrameChange = { [weak self] in self?.liveText?.imageFrameChanged() }
             imageView.onMouseDown = { [weak self] in self?.liveText?.clearSelection() }
             imageView.ignoresDoubleClick = { [weak self] p in self?.liveText?.hasInteractiveItem(at: p) ?? false }
@@ -422,7 +424,9 @@ final class ViewerViewController: NSViewController {
         ratingBadgeBottom = ratingBadge.bottomAnchor.constraint(equalTo: filmstrip.topAnchor, constant: ratingBadgeOffset(controls: false))
         refreshShortcutTips()
 
-        filmstripHeight = filmstrip.heightAnchor.constraint(equalToConstant: FilmstripView.stripHeight)
+        filmstripHeight = filmstrip.heightAnchor.constraint(equalToConstant: FilmstripView.isOff ? 0 : FilmstripView.stripHeight)
+        filmstrip.isHidden = FilmstripView.isOff
+        lastFilmstripOff = FilmstripView.isOff
         imageAboveFilmstrip = imageView.bottomAnchor.constraint(equalTo: filmstrip.topAnchor)
         imageToBottom = imageView.bottomAnchor.constraint(equalTo: view.bottomAnchor)
         // 照片信息贴在右边时，照片区让出面板的宽度
@@ -2542,6 +2546,29 @@ final class ViewerViewController: NSViewController {
         if exifPanel.isHidden { toggleInfoPanel(nil) }
     }
 
+    /// 设置里「缩略图」在「关」和各种大小之间切换：已打开的窗口立刻跟着收起 / 放回；临时收起（视频、预览）的状态一并改对
+    private func applyFilmstripOffSetting() {
+        let off = FilmstripView.isOff
+        guard off != lastFilmstripOff else { return }
+        lastFilmstripOff = off
+        if var saved = peekSaved {
+            // 预览中：结束预览时恢复成设置对应的状态
+            saved.filmstripHidden = off
+            peekSaved = saved
+            return
+        }
+        if off {
+            filmstripHiddenForVideo = false
+        } else if video.isActive, video.isPlaying {
+            // 视频播放中先不放回来，播完 / 暂停时由原有逻辑放回
+            filmstripHiddenForVideo = true
+            return
+        }
+        filmstrip.isHidden = off
+        filmstripHeight.constant = off ? 0 : FilmstripView.stripHeight
+        if !off { filmstrip.scrollTo(index: folder.index) }
+    }
+
     @objc func toggleFilmstrip(_ sender: Any?) {
         // 看视频时自己按了 T：以用户为准，离开视频时不再自动放回来
         filmstripHiddenForVideo = false
@@ -2672,6 +2699,7 @@ final class ViewerViewController: NSViewController {
             ratingBadgeBottom.constant = ratingBadgeOffset(controls: bottomShown)
         case "thumbs":
             // 缩略图大小变了：格子、栏高一起改，按新尺寸重新取缩略图
+            applyFilmstripOffSetting()
             filmstrip.applyThumbSize()
             if filmstripHeight.constant > 0 { filmstripHeight.constant = FilmstripView.stripHeight }
             ratingBadgeBottom.constant = ratingBadgeOffset(controls: bottomShown)
@@ -2831,6 +2859,11 @@ final class ViewerViewController: NSViewController {
             hudActionButton.isHidden = true
         }
         hudNameLabel.stringValue = msg
+        // 长提示（带操作说明的）换行显示，不被截断成「前…后」；文件名仍是单行中段截断
+        let wrap = msg.count > 36
+        hudNameLabel.lineBreakMode = wrap ? .byWordWrapping : .byTruncatingMiddle
+        hudNameLabel.maximumNumberOfLines = wrap ? 3 : 1
+        hudNameLabel.preferredMaxLayoutWidth = wrap ? 394 : 0
         hudDimsLabel.isHidden = true
         hudExifLabel1.isHidden = true
         hudExifLabel2.isHidden = true
@@ -2838,6 +2871,9 @@ final class ViewerViewController: NSViewController {
         flashItem?.cancel()
         let item = DispatchWorkItem { [weak self] in
             self?.isFlashing = false
+            self?.hudNameLabel.lineBreakMode = .byTruncatingMiddle
+            self?.hudNameLabel.maximumNumberOfLines = 1
+            self?.hudNameLabel.preferredMaxLayoutWidth = 0
             self?.hudActionButton.isHidden = true
             self?.hudAction = nil
             self?.updateHUD()
@@ -2848,21 +2884,23 @@ final class ViewerViewController: NSViewController {
 
     // MARK: - 图中文字
 
-    /// 停在一张照片上多久才分析：每翻一页都从头计时，连翻时一直往后推，不会分析
-    private static let liveTextDwell: CFTimeInterval = 0.5
+    /// 照片清晰上屏后到开始分析的去抖：只为避开连着翻页时白白开工；命中缓存的照片不等，立刻上屏
+    private static let liveTextDebounce: CFTimeInterval = 0.05
 
-    /// restart：换了图（或旋转、改了设置），先收掉上一张的结果，从现在起重新计停留时间
+    /// restart：换了图（或旋转、改了设置），先收掉上一张的结果。清晰图上屏后（含缓存命中）马上分析，不再停留等待
     private func scheduleLiveText(restart: Bool = false) {
         guard let liveText else { return }
         if restart {
             liveText.reset()
             liveTextGen = -1
-            liveTextStepAt = CFAbsoluteTimeGetCurrent()
         }
         liveTextWork?.cancel()
         liveTextWork = nil
         guard TextRecognition.autoAnalyze, liveTextGen != generation else { return }
-        let wait = max(Self.liveTextDwell - (CFAbsoluteTimeGetCurrent() - liveTextStepAt), 0.05)
+        if shown == .sharp, let url = folder.current?.url, liveText.isCached(url: url, turns: imageView.rotationTurns) {
+            startLiveTextIfSettled()
+            return
+        }
         let gen = generation
         let work = DispatchWorkItem { [weak self] in
             guard let self, self.generation == gen else { return }
@@ -2870,16 +2908,35 @@ final class ViewerViewController: NSViewController {
             self.startLiveTextIfSettled()
         }
         liveTextWork = work
-        DispatchQueue.main.asyncAfter(deadline: .now() + wait, execute: work)
+        DispatchQueue.main.asyncAfter(deadline: .now() + Self.liveTextDebounce, execute: work)
     }
 
-    /// 只分析停下来以后屏幕上的清晰图（预览；放大后已经换成原图就用原图），草图、动图、对比、清理、放映时都不分析
+    /// 只分析清晰上屏以后的照片（识别用原图最长边 4096，叠加层按比例对齐屏幕上的图）；草图、动图、对比、清理、放映、连翻时都不分析
     private func startLiveTextIfSettled() {
         guard let liveText, TextRecognition.autoAnalyze, !currentIsVideo, liveTextGen != generation, shown == .sharp, !rapidPaging,
               mainViewerActive, cleanup == nil, slideshowTimer == nil, !imageView.isAnimated, !isStraightening,
-              let image = textSourceImage() else { return }
+              let url = folder.current?.url else { return }
         liveTextGen = generation
-        liveText.analyze(image)
+        liveText.show(url: url, turns: imageView.rotationTurns) { [weak self] in self?.textSourceImage() }
+    }
+
+    /// 预取邻近照片的文字：翻页方向上的先（+1、+2，再 -1、-2），低优先级一次一张；
+    /// 设置关、连翻、放映、视频、低电量模式、机器发热时不做
+    private func startTextPrefetch() {
+        guard let liveText, TextRecognition.autoAnalyze, !currentIsVideo, !rapidPaging, mainViewerActive, cleanup == nil,
+              slideshowTimer == nil, !imageView.isAnimated, !isStraightening, folder.count > 1,
+              !ProcessInfo.processInfo.isLowPowerModeEnabled, ProcessInfo.processInfo.thermalState.rawValue < ProcessInfo.ThermalState.serious.rawValue
+        else { liveText?.cancelPrefetch(); return }
+        let dir = lastNavDirection >= 0 ? 1 : -1
+        var urls: [URL] = []
+        for d in [dir, 2 * dir, -dir, -2 * dir] {
+            let i = folder.index + d
+            guard folder.items.indices.contains(i) else { continue }
+            let u = folder.items[i].url
+            if Video.isVideo(u) || u.pathExtension.lowercased() == "gif" { continue }
+            urls.append(u)
+        }
+        liveText.prefetch(urls: urls)
     }
 
     /// 实测 7000 像素宽的图能分析，4500 万像素（8256 宽）的原图系统直接分析失败
@@ -2899,12 +2956,52 @@ final class ViewerViewController: NSViewController {
 
     /// 照片菜单、右键菜单：把整张图的文字放到剪贴板。这张已经分析过就直接用，否则现场识别
     @objc func copyAllText(_ sender: Any?) {
-        guard TextRecognition.isAvailable, mainViewerActive, cleanup == nil, let image = textSourceImage() else { return }
-        if let t = liveText?.transcript {
+        guard TextRecognition.isAvailable, mainViewerActive, cleanup == nil, let url = folder.current?.url else { return }
+        let turns = imageView.rotationTurns
+        // 装了「更准的文字识别」：截图、文档、表格用模型识别；照片或模型认不出来时照旧走下面的系统识别
+        if OCRModel.isInstalled {
+            debugCopyTextSource = ""
+            Task { @MainActor [weak self] in
+                let page = await Task.detached(priority: .userInitiated) { SmartText.page(url: url, turns: turns) }.value
+                guard let self else { return }
+                if let page {
+                    self.debugCopyTextSource = "paddle"
+                    self.finishCopyText(page)
+                } else {
+                    self.copyAllTextWithSystem(url: url, turns: turns)
+                }
+            }
+            return
+        }
+        copyAllTextWithSystem(url: url, turns: turns)
+    }
+
+    /// 系统的识别：这张已经分析过就直接用缓存里的文字，否则现场识别
+    private func copyAllTextWithSystem(url: URL, turns: Int) {
+        // 同一张（文件、修改时间、旋转都一样）已经识别过：直接用缓存里的文字
+        if let t = liveText?.cachedTranscript(url: url, turns: turns) {
             debugCopyTextSource = "analysis"
             finishCopyText(TextRecognition.lines(of: t))
             return
         }
+        // 设置里关了自动识别，或这张还没识别完：现场按 4096 原图识别一次（同时进缓存），解不出来再退回系统文字识别
+        if TextRecognition.liveTextSupported {
+            let key = TextAnalysisStore.Key(url: url, turns: turns)
+            Task { @MainActor [weak self] in
+                if let a = await TextAnalysisStore.shared.analysis(for: key, prefetch: false) {
+                    self?.debugCopyTextSource = "analysis"
+                    self?.finishCopyText(TextRecognition.lines(of: a.transcript))
+                } else {
+                    self?.copyAllTextWithVision()
+                }
+            }
+            return
+        }
+        copyAllTextWithVision()
+    }
+
+    private func copyAllTextWithVision() {
+        guard let image = textSourceImage() else { return }
         debugCopyTextSource = "vision"
         TextRecognition.recognizeLines(in: image) { [weak self] lines in self?.finishCopyText(lines) }
     }
@@ -2940,6 +3037,17 @@ final class ViewerViewController: NSViewController {
         }
         let base = L10n.f("msg.copiedPhotos", "已拷贝 %d 张照片，可以到访达里粘贴", picked.count)
         flash(Trash.appendingTypes(base, files: files, photoCount: picked.count), seconds: 2.4)
+    }
+
+    /// 模型识别的结果：表格行用 Tab 隔开，有表格时剪贴板上另有一份 TSV
+    private func finishCopyText(_ page: OCRPage) {
+        SmartText.write(page)
+        let n = page.lines.count
+        if page.tableCount > 0 {
+            flash(L10n.f("ocr.copiedTable", "已复制 %d 行文字，表格可以直接粘贴到表格软件", n))
+        } else {
+            flash(n == 1 ? L10n.t("ocr.copied1", "已复制 1 行文字") : L10n.f("ocr.copied", "已复制 %d 行文字", n))
+        }
     }
 
     private func finishCopyText(_ lines: [String]) {
@@ -4558,18 +4666,38 @@ final class ViewerViewController: NSViewController {
     // MARK: - ⌘W：打开的是文件夹时先回开始页，再关窗口
 
     /// 看照片时按 ⌘W 回到开始页，换个文件夹不用关窗口；已经在开始页时才关窗口。
-    /// 从访达双击打开的也一样：以前这种情况 ⌘W 直接关窗口，用户以为软件退出了（1.0.48 反馈）。想一下关掉用 Esc
+    /// 例外：窗口是从访达双击打开照片的（openedFile），并且设置里开了「按 Esc 关闭窗口」，说明用户习惯一下关掉，
+    /// 这时 ⌘W 和 Esc 一样一步关窗口。没开这个设置时，访达打开的也先回开始页
+    /// （以前一律直接关，用户以为软件退出了，1.0.48 反馈；1.0.51 改回先回开始页）。打开的是文件夹时不受设置影响，始终先回开始页
     @objc func closePhotosOrWindow(_ sender: Any?) {
         guard let w = view.window else { return }
         if let cleanup {
             cleanup.finish(nil)
             return
         }
+        if openedFile && Self.escCloses {
+            w.performClose(nil)
+            return
+        }
         guard folder.totalCount > 0 else {
             w.performClose(nil)
             return
         }
+        let fromPhoto = openedFile && !Self.escCloses
         showStartPage()
+        if fromPhoto { showCmdWHintIfNeeded() }
+    }
+
+    /// 自测用：⌘W 提示显示过几次（本进程内）
+    static var debugCmdWHintCount = 0
+
+    /// 从访达打开照片、没开「按 Esc 或 ⌘W 关闭窗口」时，第一次 ⌘W 回到开始页后提示一次，之后不再出现
+    private func showCmdWHintIfNeeded() {
+        let d = UserDefaults.standard
+        guard !Self.escCloses, !d.bool(forKey: "cmdWHintShown") else { return }
+        d.set(true, forKey: "cmdWHintShown")
+        Self.debugCmdWHintCount += 1
+        flash(L10n.t("msg.cmdWHint", "想按 ⌘W 直接关掉窗口？可以在设置里打开「按 Esc 或 ⌘W 关闭窗口」。"), seconds: 6)
     }
 
     func showStartPage() {
@@ -7595,33 +7723,13 @@ final class ViewerViewController: NSViewController {
         }
         // 6c. 放大后原图已经换上来时用原图分析（4500 万像素）：看分析能不能出结果、花多久
         if index(of: "16-big.jpg") != nil {
-            var t0: CFAbsoluteTime = 0
             step(0) { [self] in if let i = index(of: "16-big.jpg") { goTo(i) } }
             step(2.0) { [self] in
                 log("BIG preview analysis visible=\(lt.debugVisible ? 1 : 0) image=\(imageView.currentImage?.width ?? 0)")
                 imageView.zoomActual(centeredOn: CGPoint(x: 0.5, y: 0.5), animated: false)
             }
-            step(3.0) { [self] in
-                guard let img = imageView.currentImage else { return }
-                t0 = CFAbsoluteTimeGetCurrent()
-                lt.analyze(img)
-                log("BIG analyzing full-res directly \(img.width)x\(img.height)")
-            }
-            step(6.0) { [self] in
-                log(String(format: "BIG full-res direct: hasAnalysis=%d after %.1fs (system fails on images this large)", lt.transcript != nil ? 1 : 0, CFAbsoluteTimeGetCurrent() - t0))
-                // 走正常入口：重新计停留时间，到时候按大小挑图
-                scheduleLiveText(restart: true)
-            }
-            step(3.0) { [self] in log("BIG via viewer: shown=\(imageView.currentImage?.width ?? 0) analyzed=\(lt.analyzedImage?.width ?? 0) hasAnalysis=\(lt.transcript != nil ? 1 : 0) visible=\(lt.debugVisible ? 1 : 0)") }
-            // 路牌原图 4000×3000：放大后换上来的原图直接分析
-            step(0) { [self] in if let i = index(of: "01-sign.jpg") { goTo(i) } }
-            step(1.5) { [self] in imageView.zoomActual(centeredOn: CGPoint(x: 0.5, y: 0.5), animated: false) }
-            step(2.5) { [self] in
-                guard let img = imageView.currentImage else { return }
-                lt.analyze(img)
-                log("BIG sign full-res \(img.width)x\(img.height) bpc=\(img.bitsPerComponent) alpha=\(img.alphaInfo.rawValue)")
-            }
-            step(4.0) { log("BIG sign full-res hasAnalysis=\(lt.transcript != nil ? 1 : 0) lines=\(TextRecognition.lines(of: lt.transcript ?? "").joined(separator: " | "))") }
+            // 识别用原图降到最长边 4096，4500 万像素的原图也能出结果
+            step(3.0) { [self] in log("BIG via viewer: shown=\(imageView.currentImage?.width ?? 0) analyzedKey=\(lt.analyzedKey?.url.lastPathComponent ?? "-") hasAnalysis=\(lt.transcript != nil ? 1 : 0) visible=\(lt.debugVisible ? 1 : 0)") }
         }
         // 7. 关掉设置：不再自动分析；菜单命令照常可用（走 Vision）
         step(1.0) { [self] in
@@ -7895,6 +8003,52 @@ final class ViewerViewController: NSViewController {
         at(0.3) {
             if let saved { UserDefaults.standard.set(saved, forKey: "thumbSize") } else { UserDefaults.standard.removeObject(forKey: "thumbSize") }
             NSApp.terminate(nil)
+        }
+    }
+
+    /// 测试用：缩略图栏当前是否显示（既没隐藏，高度也不是 0）
+    var debugFilmstripShown: Bool { !filmstrip.isHidden && filmstripHeight.constant > 0 }
+
+    /// 测试用：缩略图「关」的设置：窗口里即时跟随，T 只临时切换，新开窗口按设置起步
+    func debugFilmstripOffTest(outDir: String, report: @escaping (String, Bool) -> Void, openNew: @escaping () -> ViewerViewController?, done: @escaping () -> Void) {
+        try? FileManager.default.createDirectory(atPath: outDir, withIntermediateDirectories: true)
+        let d = UserDefaults.standard
+        let savedOff = d.object(forKey: "filmstripOff"), savedSize = d.object(forKey: "thumbSize")
+        var t = 0.0
+        func at(_ dt: Double, _ f: @escaping () -> Void) { t += dt; DispatchQueue.main.asyncAfter(deadline: .now() + t, execute: f) }
+        var second: ViewerViewController?
+        at(0.3) { report("0 default: strip shown in open window", self.debugFilmstripShown == !FilmstripView.isOff) }
+        at(0.1) { FilmstripView.isOff = true; SettingsWindowController.notify("thumbs") }
+        at(0.6) { report("1 setting off: open window strip hidden", !self.debugFilmstripShown) }
+        at(0.1) {
+            let settings = SettingsWindowController.shared
+            settings.show(.viewing)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
+                guard let w = settings.window, let img = CGWindowListCreateImage(.null, [.optionIncludingWindow], CGWindowID(w.windowNumber), [.bestResolution, .boundsIgnoreFraming]),
+                      let dest = CGImageDestinationCreateWithURL(URL(fileURLWithPath: "\(outDir)/settings-off.png") as CFURL, "public.png" as CFString, 1, nil) else { return }
+                CGImageDestinationAddImage(dest, img, nil)
+                CGImageDestinationFinalize(dest)
+            }
+        }
+        at(0.1) { second = openNew() }
+        at(1.5) { report("2 setting off: new window starts hidden", second != nil && second?.debugFilmstripShown == false) }
+        at(0.1) { self.toggleFilmstrip(nil) }
+        at(0.4) {
+            report("3 T shows strip temporarily", self.debugFilmstripShown)
+            report("3b T does not change setting", FilmstripView.isOff)
+        }
+        at(0.1) { self.toggleFilmstrip(nil) }
+        at(0.4) { report("4 T again hides it", !self.debugFilmstripShown) }
+        at(0.1) { FilmstripView.thumbSize = 48; FilmstripView.isOff = false; SettingsWindowController.notify("thumbs") }
+        at(0.6) {
+            report("5 setting back to size: open window shows strip", self.debugFilmstripShown)
+            report("5b other window shows strip", second?.debugFilmstripShown == true)
+            report("5c strip height follows size", abs(self.filmstripHeight.constant - 60) < 0.5)
+        }
+        at(0.1) {
+            if let savedOff { d.set(savedOff, forKey: "filmstripOff") } else { d.removeObject(forKey: "filmstripOff") }
+            if let savedSize { d.set(savedSize, forKey: "thumbSize") } else { d.removeObject(forKey: "thumbSize") }
+            done()
         }
     }
 
