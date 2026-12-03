@@ -353,6 +353,7 @@ HOME = {
              "<p>⌘S 导出、批量转换格式和导出预设（Pro）里都能选，也可以从「文件 › 加水印导出…」直接进。原照片不会被改，视频和动图会跳过。水印能让别人不方便直接拿去用，但拦不住有心人，重要的东西别只靠它。</p>"),
         "more_title": "其他功能",
         "more": [
+            ("打开照片就能选字、复制图里的文字（免费）", "打开照片就开始识别图里的文字，不用等，直接拖选复制或查询；右键「复制图中全部文字」一次拿走整张。截图、文档、表格可以在「设置 › 看图 › 文字」下载约 13 MB 的识别模型，认得更准，表格粘贴到 Numbers、Excel 保留单元格。全部在本机完成，不上传图片。"),
             ("看图与工作台快捷排序（⇅）+ 底部缩略图栏自由横滑", "看图页右上角（及右键菜单）和工作台 5 种视图顶栏都有 ⇅ 排序按钮，随时切换跟随访达、文件名、拍摄时间、添加时间、大小或标星。底部胶片缩略图栏支持滚轮和触控板自由横滑浏览整组照片（点选再切大图），鼠标侧键 3/4 直接切上一张 / 下一张；工作台宫格按住 ⌥ + 滚轮也可翻图。"),
             ("检测并一键修复错误的图片后缀（免费）", "豆包、即梦或网页保存的 PNG / WebP 常被写成 .jpg，导致 Mac 访达不显示缩略图、Photoshop 报错。Flipic Lens 打开即在顶部与照片信息栏提示真实格式，支持单张无损修正，也可通过「工具 › 修复错误的图片后缀…」一键扫描整文件夹，无损改后缀或转为标准 JPEG（透明底自动铺白），同步改名 .xmp / .MOV。"),
             ("ExFAT 与外接机械硬盘深度冷读取加速", "针对外接机械硬盘、ExFAT 存储卡与网络盘：POSIX 顺序大块读盘、按卷优先级单通道顺序调度、RAW 前 4 MB 内嵌预览优先、跳过无效扩展属性寻道，并把预览与缩略图缓存到 Mac 内置 SSD（上限 500 MB，最久未访问自动清理，可在「设置 › 看图」开关或清空）。"),
@@ -457,6 +458,7 @@ HOME = {
              "<p>Pick one in Export (⌘S), Batch Convert Format and, with Pro, export presets, or go straight to File › Export with Watermark…. Originals are never changed, and videos and animated images are skipped. A watermark makes reuse harder but does not prevent it, so don’t rely on it alone for anything important.</p>"),
         "more_title": "More features",
         "more": [
+            ("Select and copy text in any photo (free)", "Text in a photo is recognized as soon as it opens: drag to select, copy or look it up, or right-click › Copy All Text in Image to take the whole page. For screenshots, documents and tables, download the optional ~13 MB recognition model in Settings › Viewing › Text for much higher accuracy; tables paste into Numbers or Excel with cells intact. Everything runs on your Mac and no images are uploaded."),
             ("Quick sort (⇅) + free-scrolling bottom filmstrip", "Both the Viewer top-right bar (plus right-click › Sort By) and all 5 Workbench views have a ⇅ quick sort menu for Same as Finder, Name, Capture Date, Date Added, Size or Rating. Scroll freely along the bottom filmstrip with a mouse wheel or trackpad without changing the preview (click any thumbnail to switch, or use mouse side buttons 3/4 to flip photos)."),
             ("Detect & fix mismatched image extensions (Free)", "PNG or WebP images saved as .jpg break Finder thumbnails and Photoshop. Flipic Lens flags mismatches on open in a top banner and Photo Info, and Tools › Fix Mismatched Extensions… scans a whole folder in milliseconds to losslessly rename extensions (syncing .xmp/.MOV) or convert to real JPEG with white transparency flattening."),
             ("Deep ExFAT & external hard drive cold-read acceleration", "On external HDDs, ExFAT SD cards and network shares: POSIX sequential large-chunk reads, per-volume priority serial I/O, 4 MB RAW prefix embedded previews, zero Finder-tag/AppleDouble seeks, plus a 500 MB local SSD preview & thumbnail cache (toggle or clear in Settings › Viewing)."),
@@ -2880,6 +2882,7 @@ def main():
 > Flipic Lens is a free, open-source (MIT) Mac photo viewer and culling tool for macOS 13+. Double-click any photo and page through the whole folder with the arrow keys. {SIZE} universal download (Apple silicon + Intel), notarized by Apple, no account, photos stay on your Mac.
 
 Key facts:
+- Copy text from any photo (free, one of the most praised features by users): text is recognized the moment a photo opens (no dwell), so you can drag-select, copy or look it up right away, and the photos before and after are recognized in advance; right-click › Copy All Text in Image takes the whole page. An optional ~13 MB on-device model (PP-OCRv6 Small, Apache-2.0) makes screenshots, documents and tables far more accurate (about 0.3% character error on screenshots vs ~4.6% with the system recognizer in our tests) and pastes tables into Numbers/Excel as cells. No uploads.
 - Paging & sorting: ← → through every image in the folder (default Same as Finder sort, or Date Added, Date Taken, Date Modified, Name, Size); Space wraps the window to the photo; hold 0 to zoom to 100% at the pointer.
 - Single-viewer inspection tools (free): H live RGB/luma histogram with highlight/shadow clipping %, J red/blue highlight and shadow clipping zebras, K focus peaking, A camera AF point overlay (EXIF SubjectArea, XMP mwg-rs:Regions, Sony 0x2027, Fujifilm 0x1023).
 - External drive acceleration (free): persistent local Mac SSD preview & thumbnail cache (500 MB LRU, toggle/clear in Settings › Viewing › External drives) for external hard drives, SD cards and network shares; 4 MB prefix RAW embedded-preview scan; single-lane sequential I/O on slow storage; 100% zoom always reads the original.
