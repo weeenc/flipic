@@ -335,7 +335,8 @@ extension ViewerViewController {
         let builtIn = { (b: WatermarkBuiltIn) -> WatermarkStyle in store.styles.first { $0.builtIn == b.rawValue }! }
 
         // ===== 1. 样式模型与存取 =====
-        T.check(store.styles.count == 3 && store.styles.map { $0.builtIn ?? "" } == ["id", "proof", "sign"], "store: first use creates the three built-in styles")
+        let builtInCount = WatermarkBuiltIn.allCases.count
+        T.check(store.styles.map(\.builtIn) == ["id", "proof", "sign", "captureTime"], "store: first use creates all four built-in styles")
         T.check(FileManager.default.fileExists(atPath: storeDir.appendingPathComponent("styles.json").path), "store: styles.json written in the store directory")
         let id = builtIn(.id), proof = builtIn(.proof), sign = builtIn(.sign)
         T.check(id.layout == .tiled && proof.layout == .tiled && sign.layout == .single && sign.anchor == .bottomRight, "store: built-in layouts (tiled, tiled, single bottom-right)")
@@ -350,27 +351,27 @@ extension ViewerViewController {
         T.check(empty != nil && empty! == { var e = WatermarkStyle(); e.id = empty!.id; return e }(), "style: empty JSON decodes to the defaults")
         // 增删改复制
         let added = store.addNew()
-        T.check(added != nil && store.styles.count == 4 && added!.displayName.contains("1"), "store: add creates a new style named \(added?.displayName ?? "-")")
+        T.check(added != nil && store.styles.count == builtInCount + 1 && added!.displayName.contains("1"), "store: add creates a new style named \(added?.displayName ?? "-")")
         var edited = added!; edited.text = "Line one\nLine two"; edited.opacity = 0.5
         store.update(edited)
         let dup = store.duplicate(id: edited.id)
-        T.check(dup != nil && dup!.id != edited.id && dup!.text == edited.text && dup!.builtIn == nil && store.styles.count == 5, "store: duplicate copies the style, new id")
+        T.check(dup != nil && dup!.id != edited.id && dup!.text == edited.text && dup!.builtIn == nil && store.styles.count == builtInCount + 2, "store: duplicate copies the style, new id")
         let dupBuiltIn = store.duplicate(id: id.id)
         T.check(dupBuiltIn?.builtIn == nil && dupBuiltIn?.text == id.resolvedText, "store: duplicating a built-in gives an ordinary style with the text frozen")
         let reloaded = WatermarkStore(directory: storeDir)
         T.check(reloaded.styles == store.styles, "store: round trip through styles.json (\(reloaded.styles.count) styles equal)")
         store.remove(id: dup!.id); store.remove(id: dupBuiltIn!.id); store.remove(id: edited.id)
-        T.check(store.styles.count == 3, "store: delete")
+        T.check(store.styles.count == builtInCount, "store: delete")
         store.remove(id: sign.id)
-        T.check(store.styles.count == 2 && WatermarkStore(directory: storeDir).styles.count == 2, "store: delete a built-in persists")
+        T.check(store.styles.count == builtInCount - 1 && WatermarkStore(directory: storeDir).styles.count == builtInCount - 1, "store: delete a built-in persists")
         var changedID = id; changedID.opacity = 0.9; changedID.text = "custom"
         store.update(changedID)
         store.resetBuiltIns()
-        T.check(store.styles.count == 3 && store.style(id: id.id)?.opacity == id.opacity && store.style(id: id.id)?.text == "" && store.styles.contains { $0.builtIn == "sign" }, "store: reset built-ins restores edited and deleted ones")
+        T.check(store.styles.count == builtInCount && store.style(id: id.id)?.opacity == id.opacity && store.style(id: id.id)?.text == "" && store.styles.contains { $0.builtIn == "sign" }, "store: reset built-ins restores edited and deleted ones")
         try? Data("not json".utf8).write(to: storeDir.appendingPathComponent("styles.json"))
-        T.check(WatermarkStore(directory: storeDir).styles.count == 3, "store: corrupt file falls back to the built-ins, no crash")
+        T.check(WatermarkStore(directory: storeDir).styles.count == builtInCount, "store: corrupt file falls back to the built-ins, no crash")
         store.reload()
-        T.check(store.styles.count == 3, "store: reload after corrupt file")
+        T.check(store.styles.count == builtInCount, "store: reload after corrupt file")
         // 占位符
         let day = DateComponents(calendar: Calendar(identifier: .gregorian), year: 2026, month: 3, day: 5).date!
         T.check(WatermarkTokens.expand("A {date} B {NAME} C {other} D {", fileName: "IMG_1", date: day) == "A 2026-03-05 B IMG_1 C {other} D {", "tokens: {date} {name} expand, unknown braces stay")
@@ -716,12 +717,14 @@ extension ViewerViewController {
         // 菜单和快捷键
         let fileMenu = NSApp.mainMenu?.items.compactMap { $0.submenu }.first { $0.items.contains { $0.action == #selector(ViewerViewController.exportAs(_:)) } }
         let mi = fileMenu?.items.first { $0.action == #selector(ViewerViewController.exportWithWatermark(_:)) }
-        let miIndex = fileMenu?.items.firstIndex { $0 === mi }, asIndex = fileMenu?.items.firstIndex { $0.action == #selector(ViewerViewController.exportAs(_:)) }
-        T.check(mi != nil && miIndex == (asIndex ?? -5) + 1 && mi!.title == L10n.t("menu.exportWatermarked", "加水印导出…"), "menu: File › 「\(mi?.title ?? "-")」 sits right under Export As")
+        let miIndex = fileMenu?.items.firstIndex { $0 === mi }
+        let resizeIndex = fileMenu?.items.firstIndex { $0.action == #selector(ViewerViewController.resizeAs(_:)) }
+        T.check(mi != nil && miIndex == (resizeIndex ?? -5) + 1 && mi!.title == L10n.t("menu.exportWatermarked", "加水印导出…"), "menu: File › 「\(mi?.title ?? "-")」 follows Resize")
         T.check(ShortcutAction.exportWatermarked.group == .file && ShortcutAction.exportWatermarked.isAvailable && Shortcuts.owner(of: ShortcutAction.exportWatermarked.defaultCombo!, excluding: .exportWatermarked) == nil
                 && ShortcutAction.allCases.filter { a in a != .exportWatermarked && a.defaultCombo.map { $0.keyCode == ShortcutAction.exportWatermarked.defaultCombo!.keyCode && $0.mods == ShortcutAction.exportWatermarked.defaultCombo!.mods } == true }.isEmpty,
                 "shortcut: registered as a rebindable File action, default ⇧⌘S is unused by any other action")
         T.check(mi?.keyEquivalent == "s" && mi?.keyEquivalentModifierMask == [.command, .shift], "menu: key equivalent shows ⇧⌘S")
+        runCaptureTimeWatermarkChecks(work: run, menuItem: uiOnly ? nil : mi)
 
         if uiOnly {
             // 只看界面：不走 ⌘S 面板，但批量对话框要有照片

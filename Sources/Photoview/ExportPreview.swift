@@ -38,7 +38,9 @@ enum ExportPreviewRender {
             if let r = b.render(img, choice: .preset(previewEdge), exif: exif) { img = r }
         } else if let edge = options.maxLongEdge, edge < max(img.width, img.height), let s = ImageExporter.scaled(img, longEdge: edge) { img = s }
         guard hasStage else { return img }
-        return ImageExporter.applyStages(img, options: options, source: source, fileName: fileName).image
+        let captureTimeText = options.watermark?.captureTimeText(source: source)
+        return ImageExporter.applyStages(img, options: options, source: source, fileName: fileName,
+                                         captureTimeText: captureTimeText).image
     }
 
     /// 真正导出的像素尺寸（按底图的比例换算到原图，再套长边限制）

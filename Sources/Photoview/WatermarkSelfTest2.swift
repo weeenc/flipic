@@ -214,7 +214,7 @@ extension ViewerViewController {
         T.spin(8) { ed.debugPreviewDecoded }
         ed.debugFlushPreview()
         T.check(ed.lastPreview != nil && !ed.debugPreviewIsPlaceholder, "editor: live preview rendered on the current photo (\(ed.lastPreview?.width ?? 0) px wide, \(String(format: "%.0f", ed.lastPreviewMillis)) ms)")
-        T.check(ed.debugCount.contains("3"), "editor: lists the three built-in styles (\(ed.debugCount))")
+        T.check(ed.debugCount.contains("4"), "editor: lists the four built-in styles (\(ed.debugCount))")
         for (i, st) in [id, proof, sign].enumerated() {
             ed.debugSelect(i)
             T.spin(0.5)

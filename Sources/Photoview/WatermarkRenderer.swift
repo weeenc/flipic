@@ -17,7 +17,12 @@ enum WatermarkRenderer {
 
     /// 角度的约定同屏幕：-30 = 文字向右上方倾斜（水印最常见的样子）；正数是向右下方
     static func render(_ image: CGImage, job: WatermarkJob, fileName: String?, date: Date = Date(),
-                       store: WatermarkStore = .shared, index: Int? = nil) -> CGImage? {
+                       store: WatermarkStore = .shared, index: Int? = nil, captureTimeText: String? = nil) -> CGImage? {
+        if job.style.usesCaptureTime {
+            // 原图没有有效的拍摄时间是正常情况。
+            guard let captureTimeText else { return image }
+            return render(image, style: job.style, text: captureTimeText, fileName: nil)
+        }
         let logo = job.style.kind == .image ? store.logoImage(job.style.imageFile) : nil
         return render(image, style: job.style, text: job.effectiveText, fileName: fileName, date: date, logo: logo, index: index)
     }

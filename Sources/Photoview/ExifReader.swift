@@ -320,6 +320,25 @@ enum ExifReader {
         return taken
     }
 
+    /// 用固定时区承载 EXIF 的本地钟面时间，以便解析和显示时保留相机记录的各个字段。
+    static func captureDateFormatter(_ pattern: String) -> DateFormatter {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.calendar = Calendar(identifier: .gregorian)
+        formatter.timeZone = TimeZone(secondsFromGMT: 0)
+        formatter.dateFormat = pattern
+        return formatter
+    }
+
+    static func captureDate(at url: URL) -> Date? {
+        guard let source = CGImageSourceCreateWithURL(url as CFURL, [kCGImageSourceShouldCache: false] as CFDictionary),
+              let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [String: Any],
+              let raw = captureDate(properties[kCGImagePropertyExifDictionary as String] as? [String: Any]) else { return nil }
+        let formatter = captureDateFormatter("yyyy:MM:dd HH:mm:ss")
+        guard let date = formatter.date(from: raw), formatter.string(from: date) == raw else { return nil }
+        return date
+    }
+
     /// XMP 里写得不标准、但认得出来的日期（美联社老文件的 28 Jan 2016）改成标准写法 2016-01-28；本来就标准或者认不出的返回 nil
     static func normalizedXMPDate(_ s: String) -> String? {
         guard s.range(of: "^\\d{4}-\\d{2}-\\d{2}", options: .regularExpression) == nil,

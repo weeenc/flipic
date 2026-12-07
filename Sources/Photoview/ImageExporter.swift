@@ -17,7 +17,7 @@ struct ExportOptions: Equatable {
     var toSRGB = false
     /// 出图前对像素再处理一遍（由 Pro 装上的 ExportEffect 认得）：不透明的一段文字，nil = 不处理。不记在偏好设置里
     var effect: String?
-    /// 导出的副本上加水印：整份样式 + 这一次的文字（共用代码，免费功能）。nil = 不加。不记在偏好设置里；
+    /// 导出的副本上加水印：整份样式与本次的文字或时间格式。nil = 不加。不记在偏好设置里；
     /// 原文件不会被改，水印只在导出、转换出来的副本里
     var watermark: WatermarkJob?
     /// 导出的副本加边框（照片 › 加边框… 的设置）。nil = 不加；不记在偏好设置里
@@ -104,10 +104,12 @@ enum ImageExporter {
         } else if let edge = options.maxLongEdge, edge < max(base.width, base.height), let s = scaled(base, longEdge: edge) { base = s }
         let plain = base
         let fileName = source?.deletingPathExtension().lastPathComponent
+        let captureTimeText = options.watermark?.captureTimeText(source: source)
         var watermarkFailed = false
         func styled(_ img: CGImage) -> CGImage {
             guard hasStage else { return img }
-            let r = applyStages(img, options: options, source: source, fileName: fileName, batchIndex: batchIndex)
+            let r = applyStages(img, options: options, source: source, fileName: fileName, batchIndex: batchIndex,
+                                captureTimeText: captureTimeText)
             if r.watermarkFailed { watermarkFailed = true }
             return r.image
         }
@@ -171,13 +173,15 @@ enum ImageExporter {
 
     /// 缩小之后、编码之前的那几步：胶片 → 水印 → 转 sRGB。导出和导出面板里的预览共用这一份，预览才和真正导出的一致。
     /// 水印画不出来时 watermarkFailed 为 true（导出要整张失败；预览只是显示没有水印的图）
-    static func applyStages(_ img: CGImage, options: ExportOptions, source: URL?, fileName: String?, batchIndex: Int? = nil) -> (image: CGImage, watermarkFailed: Bool) {
+    static func applyStages(_ img: CGImage, options: ExportOptions, source: URL?, fileName: String?, batchIndex: Int? = nil,
+                            captureTimeText: String?) -> (image: CGImage, watermarkFailed: Bool) {
         var out = img
         var failed = false
         if let token = options.effect { out = ExportEffect.apply?(out, token, source) ?? out }
         if let wm = options.watermark {
             // 水印画不出来（文字是空的、logo 找不到）就整张导出失败，不能悄悄出一份没水印的副本
-            if let marked = WatermarkRenderer.render(out, job: wm, fileName: fileName, index: batchIndex) { out = marked } else { failed = true }
+            if let marked = WatermarkRenderer.render(out, job: wm, fileName: fileName, index: batchIndex,
+                                                     captureTimeText: captureTimeText) { out = marked } else { failed = true }
         }
         if options.toSRGB, let s = converted(out) { out = s }
         return (out, failed)

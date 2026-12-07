@@ -15,9 +15,9 @@ final class WatermarkEditor: NSWindowController, NSTableViewDataSource, NSTableV
     }
 
     /// 弹出编辑窗口，关掉再回来（从导出窗口里的菜单进来，导出窗口还开着）
-    static func runModal(from parent: NSWindow?, selecting id: UUID?) {
+    static func runModal(from parent: NSWindow?, selecting id: UUID?, source: URL?, captureFormat: WatermarkCaptureFormat?) {
         let e = shared
-        e.prepare(selecting: id)
+        e.prepare(selecting: id, source: source, captureFormat: captureFormat)
         guard let w = e.window else { return }
         if let parent { w.setFrameOrigin(NSPoint(x: parent.frame.midX - w.frame.width / 2, y: max(40, parent.frame.midY - w.frame.height / 2))) }
         NSApp.runModal(for: w)
@@ -38,6 +38,7 @@ final class WatermarkEditor: NSWindowController, NSTableViewDataSource, NSTableV
     // 控件
     let nameField = NSTextField()
     let kindSeg = NSSegmentedControl(labels: [L10n.t("wm.kind.text", "文字"), L10n.t("wm.kind.image", "图片")], trackingMode: .selectOne, target: nil, action: nil)
+    private let captureKindLabel = NSTextField(labelWithString: WatermarkBuiltIn.captureTime.defaultName)
     let textView = NSTextView()
     private let textScroll = NSScrollView()
     private let imageNameLabel = NSTextField(labelWithString: "")
@@ -55,6 +56,7 @@ final class WatermarkEditor: NSWindowController, NSTableViewDataSource, NSTableV
     private let opacityValue = NSTextField(labelWithString: "")
     let tintSeg = NSSegmentedControl(labels: [L10n.t("wm.tint.white", "白"), L10n.t("wm.tint.black", "黑"), L10n.t("wm.tint.custom", "自定")],
                                      trackingMode: .selectOne, target: nil, action: nil)
+    let captureColorPopup = NSPopUpButton(frame: .zero)
     let colorWell = NSColorWell()
     let boldCheck = NSButton(checkboxWithTitle: L10n.t("wm.bold", "粗体"), target: nil, action: nil)
     let edgePopup = NSPopUpButton()
@@ -70,7 +72,8 @@ final class WatermarkEditor: NSWindowController, NSTableViewDataSource, NSTableV
 
     // 预览
     private var previewBase: CGImage?
-    private var previewName: String?
+    private var previewSource: URL?
+    private var previewFormatOverride: (id: UUID, format: WatermarkCaptureFormat)?
     private var previewIsPlaceholder = true
     private var previewGeneration = 0
     private let previewQueue = DispatchQueue(label: "app.flipic.watermark.preview", qos: .userInitiated)
@@ -106,10 +109,15 @@ final class WatermarkEditor: NSWindowController, NSTableViewDataSource, NSTableV
     }
 
     /// 打开前：读列表、选中、取预览用的照片
-    func prepare(selecting id: UUID?) {
+    func prepare(selecting id: UUID?, source: URL? = nil, captureFormat: WatermarkCaptureFormat? = nil) {
+        if let id, let captureFormat {
+            previewFormatOverride = (id, captureFormat)
+        } else {
+            previewFormatOverride = nil
+        }
         store.reload()
         reloadList(select: id ?? selectedID ?? store.styles.first?.id)
-        loadPreviewBase()
+        loadPreviewBase(source ?? Self.photoProvider())
     }
 
     func show(selecting id: UUID? = nil) {
@@ -358,12 +366,32 @@ final class WatermarkEditor: NSWindowController, NSTableViewDataSource, NSTableV
 
         colorWell.target = self
         colorWell.action = #selector(controlChanged(_:))
+        colorWell.setAccessibilityLabel(L10n.t("wm.captureColor.custom", "自定义颜色"))
         colorWell.translatesAutoresizingMaskIntoConstraints = false
         colorWell.widthAnchor.constraint(equalToConstant: 36).isActive = true
         colorWell.heightAnchor.constraint(equalToConstant: 22).isActive = true
-        let tintRow = NSStackView(views: [tintSeg, colorWell])
+        captureColorPopup.target = self
+        captureColorPopup.action = #selector(captureColorChanged)
+        captureColorPopup.setAccessibilityLabel(L10n.t("wm.captureColor.label", "拍摄时间颜色"))
+        for preset in WatermarkCaptureColor.allCases {
+            captureColorPopup.addItem(withTitle: preset.title)
+            let rgb = preset.rgb
+            let color = NSColor(srgbRed: rgb[0], green: rgb[1], blue: rgb[2], alpha: 1)
+            captureColorPopup.lastItem?.image = NSImage(size: NSSize(width: 14, height: 12), flipped: false) { rect in
+                let swatch = NSBezierPath(roundedRect: rect.insetBy(dx: 1, dy: 1), xRadius: 2, yRadius: 2)
+                color.setFill()
+                swatch.fill()
+                NSColor.secondaryLabelColor.setStroke()
+                swatch.stroke()
+                return true
+            }
+        }
+        captureColorPopup.addItem(withTitle: L10n.t("wm.captureColor.custom", "自定义颜色"))
+        let tintRow = NSStackView(views: [tintSeg, captureColorPopup, colorWell])
         tintRow.spacing = 8
         tintRow.alignment = .centerY
+        let kindRow = NSStackView(views: [kindSeg, captureKindLabel])
+        kindRow.alignment = .centerY
 
         boldCheck.target = self
         boldCheck.action = #selector(controlChanged(_:))
@@ -379,7 +407,7 @@ final class WatermarkEditor: NSWindowController, NSTableViewDataSource, NSTableV
 
         let g = grid([
             [label(L10n.t("wm.f.name", "名称：")), nameField],
-            [label(L10n.t("wm.f.kind", "类型：")), kindSeg],
+            [label(L10n.t("wm.f.kind", "类型：")), kindRow],
             [label(L10n.t("wm.f.text", "文字：")), textStack],
             [label(L10n.t("wm.f.image", "图片：")), imageStack],
             [label(L10n.t("wm.f.layout", "排布：")), layoutSeg],
@@ -440,10 +468,10 @@ final class WatermarkEditor: NSWindowController, NSTableViewDataSource, NSTableV
 
     private func updateButtons() {
         let n = store.styles.count
-        addButton.isEnabled = n < WatermarkStore.maxCount
-        dupButton.isEnabled = selectedIndex != nil && n < WatermarkStore.maxCount
+        addButton.isEnabled = !store.isFull
+        dupButton.isEnabled = selectedIndex != nil && !store.isFull
         delButton.isEnabled = selectedIndex != nil
-        countLabel.stringValue = L10n.f("preset.count", "%1$d / %2$d", n, WatermarkStore.maxCount)
+        countLabel.stringValue = L10n.f("preset.count", "%1$d / %2$d", n, store.capacity)
     }
 
     func numberOfRows(in tableView: NSTableView) -> Int { store.styles.count }
@@ -551,11 +579,21 @@ final class WatermarkEditor: NSWindowController, NSTableViewDataSource, NSTableV
     private func syncRows(_ s: WatermarkStyle) {
         let text = s.kind == .text, tiled = s.layout == .tiled
         func show(_ r: Row, _ on: Bool) { form.row(at: r.rawValue).isHidden = !on }
-        show(.text, text); show(.image, !text)
+        show(.text, text && !s.usesCaptureTime); show(.image, !text)
         show(.angle, tiled); show(.spacing, tiled)
         show(.anchor, !tiled); show(.margin, !tiled)
         show(.tint, text); show(.bold, text); show(.edge, text)
-        colorWell.isHidden = s.tint != .custom
+        kindSeg.isHidden = s.usesCaptureTime
+        captureKindLabel.isHidden = !s.usesCaptureTime
+        tintSeg.isHidden = s.usesCaptureTime
+        captureColorPopup.isHidden = !s.usesCaptureTime
+        colorWell.isHidden = !s.usesCaptureTime && s.tint != .custom
+        if s.usesCaptureTime {
+            let rgb = s.rgb
+            let presets = WatermarkCaptureColor.allCases
+            let index = presets.firstIndex { $0.rgb == [rgb.r, rgb.g, rgb.b] } ?? presets.count
+            captureColorPopup.selectItem(at: index)
+        }
         angleValue.stringValue = String(format: "%d°", Int(s.angle.rounded()))
         spacingValue.stringValue = String(format: "%.1f", s.spacing)
         marginValue.stringValue = String(format: "%.1f%%", s.margin * 100)
@@ -565,23 +603,32 @@ final class WatermarkEditor: NSWindowController, NSTableViewDataSource, NSTableV
     }
 
     /// 控件里的值回写到样式
-    private func commit() {
+    private func commit(captureColor: [Double]? = nil) {
         guard !loading, var s = current else { return }
         let oldKind = s.kind
         let typedName = nameField.stringValue
         // 内置样式的名字、文字没动过就仍然跟着语言走
         if typedName != s.displayName { s.name = typedName }
-        s.kind = kindSeg.selectedSegment == 1 ? .image : .text
-        let typedText = textView.string
-        if typedText != s.resolvedText { s.text = typedText }
+        if !s.usesCaptureTime {
+            s.kind = kindSeg.selectedSegment == 1 ? .image : .text
+            let typedText = textView.string
+            if typedText != s.resolvedText { s.text = typedText }
+        }
         s.layout = layoutSeg.selectedSegment == 1 ? .single : .tiled
         s.angle = angleSlider.doubleValue
         s.spacing = spacingSlider.doubleValue
         s.margin = marginSlider.doubleValue
         s.size = sizeSlider.doubleValue
         s.opacity = opacitySlider.doubleValue
-        s.tint = tintSeg.selectedSegment == 0 ? .white : tintSeg.selectedSegment == 1 ? .black : .custom
-        if let rgb = colorWell.color.usingColorSpace(.sRGB) { s.customColor = [Double(rgb.redComponent), Double(rgb.greenComponent), Double(rgb.blueComponent)] }
+        if s.usesCaptureTime {
+            if let captureColor {
+                s.tint = .custom
+                s.customColor = captureColor
+            }
+        } else {
+            s.tint = tintSeg.selectedSegment == 0 ? .white : tintSeg.selectedSegment == 1 ? .black : .custom
+            if let color = colorWellRGB { s.customColor = color }
+        }
         s.bold = boldCheck.state == .on
         s.edge = edgePopup.indexOfSelectedItem == 1 ? .shadow : edgePopup.indexOfSelectedItem == 2 ? .outline : .none
         if let i = anchorButtons.firstIndex(where: { $0.state == .on }) { s.anchor = WatermarkStyle.Anchor.allCases[i] }
@@ -602,7 +649,26 @@ final class WatermarkEditor: NSWindowController, NSTableViewDataSource, NSTableV
     func controlTextDidChange(_ obj: Notification) { commit() }
     func textDidChange(_ notification: Notification) { commit() }
 
-    @objc private func controlChanged(_ sender: Any?) { commit() }
+    private var colorWellRGB: [Double]? {
+        guard let rgb = colorWell.color.usingColorSpace(.sRGB) else { return nil }
+        return [Double(rgb.redComponent), Double(rgb.greenComponent), Double(rgb.blueComponent)]
+    }
+
+    @objc private func controlChanged(_ sender: Any?) {
+        commit(captureColor: sender as? NSColorWell === colorWell ? colorWellRGB : nil)
+    }
+
+    @objc private func captureColorChanged() {
+        let presets = WatermarkCaptureColor.allCases
+        let index = captureColorPopup.indexOfSelectedItem
+        guard presets.indices.contains(index) else {
+            colorWell.activate(true)
+            return
+        }
+        let rgb = presets[index].rgb
+        colorWell.color = NSColor(srgbRed: rgb[0], green: rgb[1], blue: rgb[2], alpha: 1)
+        commit(captureColor: rgb)
+    }
 
     @objc private func anchorPicked(_ sender: NSButton) {
         for b in anchorButtons { b.state = b === sender ? .on : .off }
@@ -642,18 +708,17 @@ final class WatermarkEditor: NSWindowController, NSTableViewDataSource, NSTableV
 
     // MARK: - 预览
 
-    private func loadPreviewBase() {
+    private func loadPreviewBase(_ source: URL?) {
         previewBase = nil
         previewDecoded = false
-        previewName = nil
+        previewSource = source
         previewIsPlaceholder = true
-        guard let url = Self.photoProvider() else {
+        guard let url = source else {
             previewBase = Self.placeholderImage()
             previewCaption.stringValue = L10n.t("wm.preview.placeholder", "现在没有打开照片，这里用示意图预览。")
             refreshPreview()
             return
         }
-        previewName = url.deletingPathExtension().lastPathComponent
         previewIsPlaceholder = false
         previewCaption.stringValue = L10n.f("wm.preview.photo", "预览用的是现在这张照片：%@", url.lastPathComponent)
         previewBase = Self.placeholderImage()
@@ -661,7 +726,7 @@ final class WatermarkEditor: NSWindowController, NSTableViewDataSource, NSTableV
         previewQueue.async { [weak self] in
             let img = ImageLoader.decodedFull(url: url, maxPixel: 1100)
             DispatchQueue.main.async {
-                guard let self else { return }
+                guard let self, self.previewSource == url else { return }
                 self.previewDecoded = true
                 if let img { self.previewBase = img } else {
                     self.previewIsPlaceholder = true
@@ -695,17 +760,21 @@ final class WatermarkEditor: NSWindowController, NSTableViewDataSource, NSTableV
     }
 
     func refreshPreview() {
+        previewGeneration += 1
         guard let base = previewBase, let s = current else {
             previewView.image = previewBase.map { NSImage(cgImage: $0, size: .zero) }
             return
         }
-        previewGeneration += 1
         let gen = previewGeneration
-        let name = previewName ?? "IMG_0421"
-        let logo = s.kind == .image ? store.logoImage(s.imageFile) : nil
+        let source = previewDecoded && !previewIsPlaceholder ? previewSource : nil
+        let name = previewSource?.deletingPathExtension().lastPathComponent ?? "IMG_0421"
+        let format = previewFormatOverride.flatMap { $0.id == s.id ? $0.format : nil }
+        let job = WatermarkJob(style: s, captureFormat: format)
+        let store = self.store
         previewQueue.async { [weak self] in
             let t0 = CFAbsoluteTimeGetCurrent()
-            let out = WatermarkRenderer.render(base, style: s.frozen(), text: nil, fileName: name, logo: logo)
+            let captureTimeText = job.captureTimeText(source: source)
+            let out = WatermarkRenderer.render(base, job: job, fileName: name, store: store, captureTimeText: captureTimeText)
             let ms = (CFAbsoluteTimeGetCurrent() - t0) * 1000
             DispatchQueue.main.async {
                 guard let self, self.previewGeneration == gen else { return }

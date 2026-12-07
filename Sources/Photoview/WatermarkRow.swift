@@ -1,13 +1,13 @@
 import AppKit
 
 /// 导出窗口（⌘S 面板、批量转换、预设编辑）里的「水印」一行：菜单（无 / 存过的样式 / 编辑水印…），
-/// 选了样式就在下面多出「本次文字」（多行输入，回车是换行），预填样式的文字，只改这一次的导出，不改动样式
+/// 选了样式就在下面显示本次导出的文字或时间格式。
 final class WatermarkRowView: NSStackView {
     static var label: String { L10n.t("wm.label", "水印") }
     static var noneTitle: String { L10n.t("wm.none", "无") }
     static var editTitle: String { L10n.t("wm.edit", "编辑水印…") }
 
-    /// 选择或文字变了
+    /// 选择、文字或时间格式变了
     var onChange: (() -> Void)?
     /// 用户在菜单里换了一项（nil = 无）
     var onPick: ((UUID?) -> Void)?
@@ -19,9 +19,13 @@ final class WatermarkRowView: NSStackView {
     let popup = NSPopUpButton(frame: .zero)
     /// 本次文字：多行，约三行高
     let field = MultilineTextField(width: 232)
+    let formatPopup = NSPopUpButton(frame: .zero)
+    var previewSource: URL?
     private let labelView = NSTextField(labelWithString: WatermarkRowView.label)
     private let noteLabel = NSTextField(wrappingLabelWithString: "")
     private let detail = NSStackView()
+    private let textControls = NSStackView()
+    private let formatControls = NSStackView()
     private let indent = NSView()
     private let store: WatermarkStore
     /// 现在用的样式（预设里存的那一份，或选中的存过的样式）；nil = 无
@@ -66,13 +70,24 @@ final class WatermarkRowView: NSStackView {
         noteLabel.stringValue = forPreset
             ? L10n.t("wm.note.preset", "这个预设导出时用的文字，不改动水印样式。{date} 是导出当天的日期，{name} 是文件名。")
             : L10n.t("wm.note.export", "本次文字，只用于这一次，不改动水印样式。{date} 是导出当天的日期，{name} 是文件名。")
-        let col = NSStackView(views: [field, noteLabel])
-        col.orientation = .vertical
-        col.alignment = .leading
-        col.spacing = 4
+        textControls.orientation = .vertical
+        textControls.alignment = .leading
+        textControls.spacing = 4
+        textControls.addArrangedSubview(field)
+        textControls.addArrangedSubview(noteLabel)
+        let formatTitle = L10n.t("wm.time.format", "时间格式")
+        formatPopup.addItems(withTitles: WatermarkCaptureFormat.allCases.map(\.example))
+        formatPopup.setAccessibilityLabel(formatTitle)
+        formatPopup.target = self
+        formatPopup.action = #selector(formatChanged)
+        formatControls.orientation = .vertical
+        formatControls.alignment = .leading
+        formatControls.spacing = 4
+        formatControls.addArrangedSubview(NSTextField(labelWithString: formatTitle))
+        formatControls.addArrangedSubview(formatPopup)
         indent.translatesAutoresizingMaskIntoConstraints = false
         indent.widthAnchor.constraint(equalToConstant: (labelWidth ?? 30) + 8).isActive = true
-        detail.setViews([indent, col], in: .leading)
+        detail.setViews([indent, textControls, formatControls], in: .leading)
         detail.orientation = .horizontal
         detail.alignment = .top
         detail.spacing = 0
@@ -89,6 +104,7 @@ final class WatermarkRowView: NSStackView {
             active = s
         }
         if job == nil, let a = active { field.stringValue = a.resolvedText }
+        selectFormat(active?.captureFormat ?? .minute)
         rebuildMenu()
         syncDetail(notify: false)
         NotificationCenter.default.addObserver(self, selector: #selector(storeChanged), name: WatermarkStore.didChange, object: nil)
@@ -100,8 +116,20 @@ final class WatermarkRowView: NSStackView {
     /// 现在这一次要用的水印；无 = nil
     var job: WatermarkJob? {
         guard let a = active else { return nil }
-        return WatermarkJob(style: a, text: field.stringValue)
+        return WatermarkJob(style: a, text: field.stringValue, captureFormat: selectedFormat)
     }
+
+    private var selectedFormat: WatermarkCaptureFormat? {
+        let formats = WatermarkCaptureFormat.allCases
+        let index = formatPopup.indexOfSelectedItem
+        return formats.indices.contains(index) ? formats[index] : nil
+    }
+
+    private func selectFormat(_ format: WatermarkCaptureFormat) {
+        formatPopup.selectItem(withTitle: format.example)
+    }
+
+    @objc private func formatChanged() { onChange?() }
 
     /// 确定导出时调：记住这次选的样式（选「无」也记，下次默认还是无）
     func rememberChoice() {
@@ -121,9 +149,11 @@ final class WatermarkRowView: NSStackView {
         if let a = active, !itemStyles.contains(where: { $0.id == a.id }) { itemStyles.append(a) }
         popup.removeAllItems()
         popup.addItem(withTitle: Self.noneTitle)
-        for s in itemStyles { popup.addItem(withTitle: s.displayName) }
+        for s in itemStyles { popup.addItem(withTitle: s.id.uuidString) }
         popup.menu?.addItem(.separator())
         popup.addItem(withTitle: Self.editTitle)
+        // 同名的用户样式和内置样式也各有一项。
+        for (i, style) in itemStyles.enumerated() { popup.item(at: i + 1)?.title = style.displayName }
         if let a = active, let i = itemStyles.firstIndex(where: { $0.id == a.id }) { popup.selectItem(at: i + 1) } else { popup.selectItem(at: 0) }
         lastIndex = popup.indexOfSelectedItem
     }
@@ -134,7 +164,8 @@ final class WatermarkRowView: NSStackView {
         let i = sender.indexOfSelectedItem
         if i == editIndex {
             popup.selectItem(at: lastIndex)
-            WatermarkEditor.runModal(from: window, selecting: active?.id)
+            WatermarkEditor.runModal(from: window, selecting: active?.id, source: previewSource,
+                                     captureFormat: active?.usesCaptureTime == true ? selectedFormat : nil)
             return
         }
         // 点的还是现在这一项：不动（预设里存的那份样式不会被列表里现在的样子换掉）
@@ -146,6 +177,7 @@ final class WatermarkRowView: NSStackView {
             let s = itemStyles[i - 1]
             active = store.style(id: s.id) ?? s
             field.stringValue = active?.resolvedText ?? ""
+            selectFormat(s.captureFormat)
         }
         onPick?(active?.id)
         syncDetail(notify: true)
@@ -168,8 +200,11 @@ final class WatermarkRowView: NSStackView {
 
     private func syncDetail(notify: Bool) {
         let show = active != nil
-        let changed = detail.isHidden == show
+        let usesCaptureTime = active?.usesCaptureTime == true
+        let changed = detail.isHidden == show || formatControls.isHidden == usesCaptureTime
         detail.isHidden = !show
+        textControls.isHidden = usesCaptureTime
+        formatControls.isHidden = !usesCaptureTime
         field.placeholderString = active?.resolvedText
         if notify { onChange?() }
         if changed { onLayout?() }

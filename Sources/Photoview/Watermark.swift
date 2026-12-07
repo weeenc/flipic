@@ -11,6 +11,7 @@ import UniformTypeIdentifiers
 
 struct WatermarkStyle: Codable, Equatable, Identifiable {
     enum Kind: String, Codable, CaseIterable { case text, image }
+    enum TextSource: String, Codable { case literal, captureTime }
     enum Layout: String, Codable, CaseIterable { case tiled, single }
     enum Anchor: String, Codable, CaseIterable {
         case topLeft, top, topRight, left, center, right, bottomLeft, bottom, bottomRight
@@ -24,6 +25,8 @@ struct WatermarkStyle: Codable, Equatable, Identifiable {
     /// 内置样式的编号（WatermarkBuiltIn.rawValue）；自己建的是 nil
     var builtIn: String?
     var kind: Kind = .text
+    var textSource: TextSource = .literal
+    var captureFormat: WatermarkCaptureFormat = .minute
     /// 多行文字；认得 {date}（今天，yyyy-MM-dd）和 {name}（文件名，不含扩展名）。空 + 内置 = 用默认文字
     var text = ""
     /// 图片水印：Watermarks 文件夹里的文件名（导入时复制进去，原图挪走也不影响）
@@ -60,6 +63,8 @@ struct WatermarkStyle: Codable, Equatable, Identifiable {
         name = v(.name, "")
         builtIn = try? c.decode(String.self, forKey: .builtIn)
         kind = v(.kind, Kind.text)
+        textSource = v(.textSource, TextSource.literal)
+        captureFormat = v(.captureFormat, WatermarkCaptureFormat.minute)
         text = v(.text, "")
         imageFile = try? c.decode(String.self, forKey: .imageFile)
         layout = v(.layout, Layout.tiled)
@@ -99,6 +104,7 @@ struct WatermarkStyle: Codable, Equatable, Identifiable {
 
     /// 平铺是否用得上这些项
     var isTiled: Bool { layout == .tiled }
+    var usesCaptureTime: Bool { kind == .text && textSource == .captureTime }
 
     /// 字（或图）颜色，sRGB
     var rgb: (r: Double, g: Double, b: Double) {
@@ -119,9 +125,59 @@ struct WatermarkStyle: Codable, Equatable, Identifiable {
     }
 }
 
+enum WatermarkCaptureFormat: String, Codable, CaseIterable {
+    case minute, second, day, chinese
+
+    var example: String {
+        switch self {
+        case .minute: return L10n.t("wm.time.minute", "2026-12-07 14:35")
+        case .second: return L10n.t("wm.time.second", "2026-12-07 14:35:08")
+        case .day: return L10n.t("wm.time.day", "2026-12-07")
+        case .chinese: return L10n.t("wm.time.chinese", "2026年12月7日 14:35")
+        }
+    }
+
+    func string(from date: Date) -> String {
+        let pattern: String
+        switch self {
+        case .minute: pattern = "yyyy-MM-dd HH:mm"
+        case .second: pattern = "yyyy-MM-dd HH:mm:ss"
+        case .day: pattern = "yyyy-MM-dd"
+        case .chinese: pattern = "yyyy年M月d日 HH:mm"
+        }
+        return ExifReader.captureDateFormatter(pattern).string(from: date)
+    }
+}
+
+enum WatermarkCaptureColor: CaseIterable {
+    case orangeRed, red, amber, white, black
+
+    var title: String {
+        switch self {
+        case .orangeRed: return L10n.t("wm.captureColor.orangeRed", "橙红")
+        case .red: return L10n.t("wm.captureColor.red", "红色")
+        case .amber: return L10n.t("wm.captureColor.amber", "琥珀黄")
+        case .white: return L10n.t("wm.captureColor.white", "白色")
+        case .black: return L10n.t("wm.captureColor.black", "黑色")
+        }
+    }
+
+    var rgb: [Double] {
+        let channels: [Double]
+        switch self {
+        case .orangeRed: channels = [255, 90, 54]
+        case .red: channels = [230, 57, 57]
+        case .amber: channels = [255, 181, 71]
+        case .white: channels = [255, 255, 255]
+        case .black: channels = [26, 26, 26]
+        }
+        return channels.map { $0 / 255 }
+    }
+}
+
 /// 内置样式：第一次用时建好，之后都是用户自己的（可以改、复制、删除、恢复）
 enum WatermarkBuiltIn: String, CaseIterable {
-    case id, proof, sign
+    case id, proof, sign, captureTime
 
     /// 固定的 id，「恢复内置样式」之后「上次用的」还认得
     var fixedID: UUID {
@@ -129,6 +185,7 @@ enum WatermarkBuiltIn: String, CaseIterable {
         case .id: return UUID(uuidString: "6F1D5A10-0000-4000-8000-0000000000A1")!
         case .proof: return UUID(uuidString: "6F1D5A10-0000-4000-8000-0000000000A2")!
         case .sign: return UUID(uuidString: "6F1D5A10-0000-4000-8000-0000000000A3")!
+        case .captureTime: return UUID(uuidString: "6F1D5A10-0000-4000-8000-0000000000A4")!
         }
     }
 
@@ -137,6 +194,7 @@ enum WatermarkBuiltIn: String, CaseIterable {
         case .id: return L10n.t("wm.builtin.id.name", "证件用途")
         case .proof: return L10n.t("wm.builtin.proof.name", "样片")
         case .sign: return L10n.t("wm.builtin.sign.name", "署名")
+        case .captureTime: return L10n.t("wm.builtin.captureTime.name", "拍摄时间")
         }
     }
 
@@ -145,6 +203,7 @@ enum WatermarkBuiltIn: String, CaseIterable {
         case .id: return L10n.t("wm.builtin.id.text", "仅供办理业务使用，他用无效")
         case .proof: return L10n.t("wm.builtin.proof.text", "样片 请勿外传")
         case .sign: return L10n.t("wm.builtin.sign.text", "© 你的名字")
+        case .captureTime: return ""
         }
     }
 
@@ -181,6 +240,15 @@ enum WatermarkBuiltIn: String, CaseIterable {
             s.tint = .white
             s.edge = .shadow
             s.bold = false
+        case .captureTime:
+            s.textSource = .captureTime
+            s.layout = .single
+            s.anchor = .bottomRight
+            s.size = 0.025
+            s.opacity = 1
+            s.tint = .custom
+            s.customColor = WatermarkCaptureColor.orangeRed.rgb
+            s.edge = .shadow
         }
         return s
     }
@@ -188,17 +256,18 @@ enum WatermarkBuiltIn: String, CaseIterable {
 
 // MARK: - 一次导出用的水印
 
-/// 导出选项里带的水印：整份样式 + 这一次的文字。样式是复制进来的，之后改了样式、删了样式，已经排好的批量任务和预设都不受影响
+/// 导出使用独立的样式快照，其中包含本次选定的时间格式，普通文字则可以单独覆盖。
 struct WatermarkJob: Codable, Equatable {
     var style: WatermarkStyle
     /// 这一次用的文字（比如证件要交给谁、办什么事）；nil 或空 = 用样式里的文字
     var text: String?
 
-    init(style: WatermarkStyle, text: String? = nil) {
-        let frozen = style.frozen()
+    init(style: WatermarkStyle, text: String? = nil, captureFormat: WatermarkCaptureFormat? = nil) {
+        var frozen = style.frozen()
+        if frozen.usesCaptureTime, let captureFormat { frozen.captureFormat = captureFormat }
         let t = text?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         self.style = frozen
-        self.text = t.isEmpty || t == frozen.text ? nil : text
+        self.text = frozen.usesCaptureTime || t.isEmpty || t == frozen.text ? nil : text
     }
 
     init(from decoder: Decoder) throws {
@@ -211,6 +280,11 @@ struct WatermarkJob: Codable, Equatable {
     var effectiveText: String {
         if let t = text, !t.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return t }
         return style.resolvedText
+    }
+
+    func captureTimeText(source: URL?) -> String? {
+        guard style.usesCaptureTime, let source, let date = ExifReader.captureDate(at: source) else { return nil }
+        return style.captureFormat.string(from: date)
     }
 }
 
@@ -267,11 +341,13 @@ final class WatermarkStore {
     }
 
     private struct File: Codable {
-        var version = 1
+        static let currentVersion = 2
+        var version = currentVersion
         var styles: [WatermarkStyle] = []
         init(styles: [WatermarkStyle]) { self.styles = styles }
         init(from decoder: Decoder) throws {
             let c = try decoder.container(keyedBy: CodingKeys.self)
+            version = (try? c.decode(Int.self, forKey: .version)) ?? 1
             // 列表里个别项读不懂就跳过那一项，不丢整个列表
             var list: [WatermarkStyle] = []
             if var arr = try? c.nestedUnkeyedContainer(forKey: .styles) {
@@ -294,10 +370,16 @@ final class WatermarkStore {
 
     private var listURL: URL { directory.appendingPathComponent("styles.json") }
 
-    /// 从文件重新读；没有文件（第一次用）或读不出来就建三个内置样式
+    /// 旧版只补一次拍摄时间，用户之后仍可删除它。
     func reload() {
         if let data = try? Data(contentsOf: listURL), let f = try? JSONDecoder().decode(File.self, from: data) {
-            styles = Array(f.styles.prefix(Self.maxCount))
+            styles = f.styles
+            if f.version < File.currentVersion {
+                if style(id: WatermarkBuiltIn.captureTime.fixedID) == nil {
+                    styles.append(WatermarkBuiltIn.captureTime.make())
+                }
+                save(notify: false)
+            }
         } else {
             styles = WatermarkBuiltIn.allCases.map { $0.make() }
             save(notify: false)
@@ -312,7 +394,9 @@ final class WatermarkStore {
         if notify { NotificationCenter.default.post(name: Self.didChange, object: self) }
     }
 
-    var isFull: Bool { styles.count >= Self.maxCount }
+    // 拍摄时间内置样式有单独的名额，旧库达到上限时也不会挤掉现有样式。
+    var capacity: Int { Self.maxCount + (style(id: WatermarkBuiltIn.captureTime.fixedID) == nil ? 0 : 1) }
+    var isFull: Bool { styles.count >= capacity }
     func style(id: UUID) -> WatermarkStyle? { styles.first { $0.id == id } }
     func index(of id: UUID) -> Int? { styles.firstIndex { $0.id == id } }
 
@@ -380,7 +464,7 @@ final class WatermarkStore {
             if let i = styles.firstIndex(where: { $0.builtIn == b.rawValue }) {
                 styles[i] = b.make()
                 insertAt = i + 1
-            } else if !isFull {
+            } else if b == .captureTime || !isFull {
                 styles.insert(b.make(), at: min(insertAt, styles.count))
                 insertAt += 1
             }

@@ -4,7 +4,7 @@ import UniformTypeIdentifiers
 /// 导出选项那一组控件：「导出为…」面板和「批量转换格式」对话框共用
 final class ExportOptionsView: NSStackView, NSTextFieldDelegate {
     var onChange: (() -> Void)?
-    /// 水印那一行下面的「本次文字」出现或消失了：外面的窗口要重新量大小
+    /// 水印的附加选项改变高度时，外面的窗口要重新量大小。
     var onLayout: (() -> Void)?
     private let keepMeta = NSButton(checkboxWithTitle: L10n.t("exp.keepMeta", "保留拍摄信息、说明和版权"), target: nil, action: nil)
     private let stripGPS = NSButton(checkboxWithTitle: L10n.t("exp.stripGPS", "去掉位置信息"), target: nil, action: nil)
@@ -283,7 +283,7 @@ final class ExportAccessory {
             self?.preview.scheduleUpdate()
         }
         preview.optionsProvider = { [weak self] in self?.options.options ?? ExportOptions() }
-        // 「本次文字」那一行出现或消失：附件的大小跟着变，保存面板会按新的大小排
+        // 水印的附加选项改变高度时，重新调整保存面板附件。
         options.onLayout = { [weak self] in
             guard let self, let stack = self.view as? NSStackView else { return }
             stack.layoutSubtreeIfNeeded()
@@ -294,6 +294,7 @@ final class ExportAccessory {
 
     /// 预览用哪张照片：和导出时一样带上旋转、拉直、裁剪
     func setPhoto(url: URL, turns: Int, degrees: Double, crop: Straighten.CropSpec?) {
+        options.watermarkRow.previewSource = url
         preview.setSource(url: url, turns: turns, degrees: degrees, crop: crop)
     }
 
@@ -352,6 +353,7 @@ final class BatchAccessory: NSObject {
         #endif
         let wmKey = mode == .convert ? WatermarkMemory.batchKey : WatermarkMemory.exportKey
         options = ExportOptionsView(options: initial, watermarkKey: wmKey, preselectWatermark: WatermarkMemory.forceNextExport)
+        options.watermarkRow.previewSource = source
         WatermarkMemory.forceNextExport = false
         let prefix = mode == .convert ? "Converted" : "Exported"
         let d = BatchConvert.defaultOutputFolder(for: source, ext: BatchConvert.formats[max(0, min(formatIndex, 2))].ext, prefix: prefix)
@@ -409,7 +411,7 @@ final class BatchAccessory: NSObject {
         preview.optionsProvider = { [weak self] in self?.options.options ?? ExportOptions() }
         options.onChange = { [weak self] in self?.preview.scheduleUpdate() }
         preview.setSource(url: source)
-        // 「本次文字」那一行出现或消失：附件和对话框的大小跟着变
+        // 水印的附加选项改变高度时，重新调整附件和对话框。
         options.onLayout = { [weak self] in
             guard let self, let stack = self.view as? NSStackView else { return }
             stack.layoutSubtreeIfNeeded()
